@@ -72,9 +72,9 @@ declare(strict_types=1);
                         <div class="min-w-0">
                             <p class="font-semibold"><?= e((string) ($pk['nama_perangkat'] ?: 'Perangkat Passkey')) ?></p>
                             <p class="mt-0.5 text-xs text-[var(--color-muted-foreground)]">
-                                Dibuat: <?= e(format_tanggal_waktu((string) $pk['created_at'])) ?>
+                                Dibuat: <?= e(date('d/m/Y H:i', strtotime((string) $pk['created_at']))) ?>
                                 · Terakhir dipakai:
-                                <?= $pk['last_used_at'] ? e(format_tanggal_waktu((string) $pk['last_used_at'])) : 'Belum pernah' ?>
+                                <?= $pk['last_used_at'] ? e(date('d/m/Y H:i', strtotime((string) $pk['last_used_at']))) : 'Belum pernah' ?>
                             </p>
                         </div>
                         <?php if (!$isReadOnlyPembina): ?>

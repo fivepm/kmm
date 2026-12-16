@@ -37,7 +37,7 @@ final class PasskeyController extends BaseController
             return Response::json([
                 'ok' => false,
                 'code' => 'validation_error',
-                'message' => $e->firstMessage(),
+                'message' => $e->getMessage(),
             ], 422);
         } catch (AccessDeniedException $e) {
             return Response::json([
@@ -59,7 +59,7 @@ final class PasskeyController extends BaseController
             return Response::json([
                 'ok' => false,
                 'code' => 'validation_error',
-                'message' => $e->firstMessage(),
+                'message' => $e->getMessage(),
             ], 422);
         } catch (AccessDeniedException $e) {
             return Response::json([

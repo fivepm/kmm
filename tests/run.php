@@ -12,6 +12,9 @@ $testEnv = [
     'DB_NAME' => (string) (getenv('TEST_DB_NAME') ?: 'kmm_test'),
     'DB_USER' => (string) (getenv('TEST_DB_USER') ?: 'root'),
     'DB_PASS' => getenv('TEST_DB_PASS') !== false ? (string) getenv('TEST_DB_PASS') : '',
+    'WEBAUTHN_RP_ID' => 'localhost',
+    'WEBAUTHN_RP_NAME' => 'KMM Test',
+    'WEBAUTHN_ORIGIN' => 'http://localhost',
 ];
 
 foreach ($testEnv as $key => $value) {
@@ -3476,6 +3479,8 @@ test('Profil peserta: tombol Tampilkan QR dan gambar QR presensi tersedia setela
         assertSame(403, $nonPesertaQr->status());
     });
 });
+
+require __DIR__ . '/fase6_tests.php';
 
 // ============================================================================
 // Runner
