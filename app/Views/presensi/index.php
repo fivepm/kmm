@@ -91,7 +91,10 @@ declare(strict_types=1);
                         <?php foreach ($events as $ev): ?>
                             <?php $r = $ev['rekap']; ?>
                             <tr class="hover:bg-muted/40">
-                                <td class="px-4 py-3 font-medium"><?= e((string) $ev['judul']) ?></td>
+                                <td class="px-4 py-3 font-medium">
+                                    <?= e((string) $ev['judul']) ?>
+                                    <span class="ml-1 badge-muted uppercase"><?= e((string) ($ev['jenis'] ?? 'rutin')) ?></span>
+                                </td>
                                 <td class="px-4 py-3 text-xs text-[var(--color-muted-foreground)]">
                                     <?= e(date('d M Y H:i', strtotime((string) $ev['mulai_at']))) ?>
                                 </td>

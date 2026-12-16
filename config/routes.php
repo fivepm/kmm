@@ -6,7 +6,9 @@ use App\Controllers\AkunController;
 use App\Controllers\AuthController;
 use App\Controllers\BerandaController;
 use App\Controllers\DashboardController;
+use App\Controllers\EventBesarController;
 use App\Controllers\EventPesertaController;
+use App\Controllers\EventResponseController;
 use App\Controllers\EventRutinController;
 use App\Controllers\FotoController;
 use App\Controllers\FotoRequestController;
@@ -113,8 +115,27 @@ return static function (Router $router): void {
 
     $router->get('/event', [EventPesertaController::class, 'index'], ['auth:peserta', 'can:event,R']);
 
-    // Halaman placeholder modul fase berikutnya, tetap dijaga middleware role.
-    $router->get('/event/besar', [PlaceholderController::class, 'show'], ['auth:user', 'can:event,R']);
+    // Fase 4: Event Besar, Form Builder, Respons Peserta & Konfirmasi Shodaqoh Event
+    $router->get('/event/besar', [EventBesarController::class, 'index'], ['auth:user', 'can:event,R']);
+    $router->get('/event/besar/tambah', [EventBesarController::class, 'create'], ['auth:user', 'can:event,C']);
+    $router->post('/event/besar', [EventBesarController::class, 'store'], ['auth:user', 'can:event,C']);
+    $router->get('/event/besar/{id}/form', [EventResponseController::class, 'form'], ['auth:peserta', 'can:event_responses,R']);
+    $router->post('/event/besar/{id}/form', [EventResponseController::class, 'simpan'], ['auth:peserta', 'can:event_responses,C']);
+    $router->get('/event/besar/{id}/berkas/{responseId}/{fieldId}', [EventBesarController::class, 'berkas'], ['auth', 'can:event_responses,R']);
+    $router->get('/event/besar/{id}/form-builder', [EventBesarController::class, 'formBuilder'], ['auth:user', 'can:event,U']);
+    $router->post('/event/besar/{id}/form-builder', [EventBesarController::class, 'simpanFormFields'], ['auth:user', 'can:event,U']);
+    $router->get('/event/besar/{id}/ubah', [EventBesarController::class, 'edit'], ['auth:user', 'can:event,U']);
+    $router->get('/event/besar/{id}/ekspor', [EventBesarController::class, 'ekspor'], ['auth:user', 'can:event_responses,R']);
+    $router->get('/event/besar/{id}', [EventBesarController::class, 'show'], ['auth:user', 'can:event,R']);
+    $router->post('/event/besar/{id}', [EventBesarController::class, 'update'], ['auth:user', 'can:event,U']);
+    $router->post('/event/besar/{id}/status', [EventBesarController::class, 'status'], ['auth:user', 'can:event,U']);
+    $router->post('/event/besar/{id}/hapus', [EventBesarController::class, 'hapus'], ['auth:user', 'can:event,D']);
+    $router->post('/event/besar/{id}/sesi', [EventBesarController::class, 'tambahSesi'], ['auth:user', 'can:event,U']);
+    $router->post('/event/besar/{id}/sesi/{sesiId}/ubah', [EventBesarController::class, 'ubahSesi'], ['auth:user', 'can:event,U']);
+    $router->post('/event/besar/{id}/sesi/{sesiId}/hapus', [EventBesarController::class, 'hapusSesi'], ['auth:user', 'can:event,U']);
+    $router->post('/event/besar/{id}/form-fields', [EventBesarController::class, 'simpanFormFields'], ['auth:user', 'can:event,U']);
+    $router->post('/event/besar/{id}/shodaqoh/{responseId}/konfirmasi', [EventBesarController::class, 'konfirmasiShodaqoh'], ['auth:user', 'can:event_responses,U']);
+    $router->post('/event/besar/{id}/shodaqoh/{responseId}/tolak', [EventBesarController::class, 'tolakShodaqoh'], ['auth:user', 'can:event_responses,U']);
 
     $router->get('/notulensi', [PlaceholderController::class, 'show'], ['auth:user', 'can:notulensi,R']);
 

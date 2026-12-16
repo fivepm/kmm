@@ -65,7 +65,6 @@ final class EventSesi
              FROM event_sesi s
              INNER JOIN events e ON e.id = s.event_id
              WHERE e.status = 'terbuka'
-               AND e.jenis = 'rutin'
                AND DATE_SUB(s.mulai_at, INTERVAL ? MINUTE) <= ?
                AND s.selesai_at >= ?
              ORDER BY s.mulai_at ASC, s.urutan ASC"
@@ -166,5 +165,59 @@ final class EventSesi
         }
 
         return max(0, (int) $val);
+    }
+
+    public static function sudahAdaPresensi(int $sesiId): bool
+    {
+        $stmt = Database::pdo()->prepare('SELECT 1 FROM presensi WHERE sesi_id = ? LIMIT 1');
+        $stmt->execute([$sesiId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public static function jumlahSesi(int $eventId): int
+    {
+        $stmt = Database::pdo()->prepare('SELECT COUNT(*) FROM event_sesi WHERE event_id = ?');
+        $stmt->execute([$eventId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public static function tambahSesi(int $eventId, string $nama, string $mulaiAt, string $selesaiAt): int
+    {
+        $pdo = Database::pdo();
+        $maxStmt = $pdo->prepare('SELECT COALESCE(MAX(urutan), 0) FROM event_sesi WHERE event_id = ?');
+        $maxStmt->execute([$eventId]);
+        $nextUrutan = ((int) $maxStmt->fetchColumn()) + 1;
+        $now = date('Y-m-d H:i:s');
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO event_sesi (event_id, urutan, nama, mulai_at, selesai_at, alpa_diproses_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, NULL, ?, ?)'
+        );
+        $stmt->execute([$eventId, $nextUrutan, $nama, $mulaiAt, $selesaiAt, $now, $now]);
+
+        return (int) $pdo->lastInsertId();
+    }
+
+    public static function ubahSesi(int $sesiId, string $nama, string $mulaiAt, string $selesaiAt): void
+    {
+        $stmt = Database::pdo()->prepare(
+            'UPDATE event_sesi SET nama = ?, mulai_at = ?, selesai_at = ?, updated_at = ? WHERE id = ?'
+        );
+        $stmt->execute([$nama, $mulaiAt, $selesaiAt, date('Y-m-d H:i:s'), $sesiId]);
+    }
+
+    public static function hapusSesi(int $sesiId, int $eventId): void
+    {
+        $pdo = Database::pdo();
+        $pdo->prepare('DELETE FROM event_sesi WHERE id = ? AND event_id = ?')->execute([$sesiId, $eventId]);
+
+        $rows = self::findByEventId($eventId);
+        $upd = $pdo->prepare('UPDATE event_sesi SET urutan = ? WHERE id = ?');
+        $urutan = 1;
+        foreach ($rows as $row) {
+            $upd->execute([$urutan++, (int) $row['id']]);
+        }
     }
 }

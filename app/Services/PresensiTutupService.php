@@ -82,8 +82,9 @@ final class PresensiTutupService
                 'p.aktif = 1',
                 'NOT EXISTS (SELECT 1 FROM presensi pr WHERE pr.sesi_id = ? AND pr.peserta_id = p.id)',
                 "NOT EXISTS (SELECT 1 FROM izin i WHERE i.event_id = ? AND i.peserta_id = p.id AND i.status = 'disetujui')",
+                "NOT EXISTS (SELECT 1 FROM event_responses er WHERE er.event_id = ? AND er.peserta_id = p.id AND er.kehadiran = 'izin')",
             ];
-            $params = [$sesiId, $eventId];
+            $params = [$sesiId, $eventId, $eventId];
 
             if (($sesi['event_target'] ?? 'semua') === 'kelompok_tertentu') {
                 $where[] = 'EXISTS (SELECT 1 FROM event_kelompok ek WHERE ek.event_id = ? AND ek.kelompok_id = p.kelompok_id)';

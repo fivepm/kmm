@@ -32,6 +32,8 @@ use App\Core\Router;
 use App\Core\Session;
 use App\Core\View;
 use App\Models\Event;
+use App\Models\EventFormField;
+use App\Models\EventResponse;
 use App\Models\EventSesi;
 use App\Models\FotoRequest;
 use App\Models\Izin;
@@ -47,6 +49,9 @@ use App\Services\AccessDeniedException as AccessDenied;
 use App\Services\AkunService;
 use App\Services\AuditLog;
 use App\Services\Auth;
+use App\Services\EventBesarService;
+use App\Services\EventRekapExportService;
+use App\Services\EventResponseService;
 use App\Services\EventRutinService;
 use App\Services\FotoRequestService;
 use App\Services\FotoService;
@@ -444,7 +449,7 @@ test('Migrasi: 24 tabel dan 25 migrasi tercatat sesuai skema', function (): void
     $migrationFiles = glob(dirname(__DIR__) . '/db/migrations/*.php') ?: [];
     $applied = (int) pdo()->query('SELECT COUNT(*) FROM phinxlog')->fetchColumn();
     assertSame(count($migrationFiles), $applied, 'Jumlah migrasi terpasang harus sama dengan file migrasi');
-    assertSame(25, $applied);
+    assertSame(26, $applied);
 
     $kasCols = pdo()->query('SHOW COLUMNS FROM kas_transaksi')->fetchAll(PDO::FETCH_COLUMN);
     assertTrue(in_array('bentuk', $kasCols, true), 'kas_transaksi harus punya kolom bentuk');
@@ -2319,6 +2324,786 @@ test('Fase 3: Tampilan navbar bawah peserta menampilkan event terbuka dan menyem
         assertSame(200, getHtml('/izin')->status());
         assertSame(200, getHtml('/tabungan')->status());
         assertSame(200, getHtml('/profil')->status());
+    });
+});
+
+// ============================================================================
+// Fase 4: Event Besar, Multi-Sesi, Form Builder, Respons, Shodaqoh & Ekspor
+// ============================================================================
+
+test('Fase 4: CRUD event besar, multi-sesi, sesi berpresensi tidak bisa dihapus, dan penguncian setelah respons', function (): void {
+    withTransaction(function (): void {
+        $kel = createKelompokFixture('Kelompok EB 1');
+        $ketua = createUserFixture('ketua_desa', null);
+        $sekretaris = createUserFixture('sekretaris_desa', null);
+        $peserta = createPesertaFixture($kel, $ketua['id']);
+
+        loginAsUser($ketua['id']);
+        $svc = new EventBesarService();
+        $req = Request::create('POST', '/event/besar', [], [], '10.100.0.1');
+
+        $eventId = $svc->buat([
+            'judul' => 'Munas KMM Desa',
+            'lokasi' => 'Masjid Agung',
+            'deadline_form' => '2026-12-25 23:59',
+            'nominal_shodaqoh_min' => '25000',
+            'target' => 'semua',
+            'sesi' => [
+                ['nama' => 'Sesi Pagi', 'mulai_at' => '2026-12-26 08:00', 'selesai_at' => '2026-12-26 11:00'],
+                ['nama' => 'Sesi Siang', 'mulai_at' => '2026-12-26 13:00', 'selesai_at' => '2026-12-26 16:00'],
+            ],
+        ], Auth::principal(), $req);
+
+        $ev = Event::findBesarById($eventId);
+        assertSame('2026-12-26 08:00:00', $ev['mulai_at']);
+        assertSame('2026-12-26 16:00:00', $ev['selesai_at']);
+        assertSame(2, count($ev['sesi_list']));
+
+        // Tambah sesi baru -> rentang waktu event ikut diperbarui
+        $sesi3Id = $svc->tambahSesi($eventId, [
+            'nama' => 'Sesi Malam',
+            'mulai_at' => '2026-12-26 19:00',
+            'selesai_at' => '2026-12-26 21:00',
+        ], Auth::principal(), $req);
+        $ev2 = Event::findBesarById($eventId);
+        assertSame('2026-12-26 21:00:00', $ev2['selesai_at']);
+
+        // Catat presensi di sesi 3 -> sesi 3 tidak boleh dihapus
+        Presensi::catat([
+            'event_id' => $eventId,
+            'sesi_id' => $sesi3Id,
+            'peserta_id' => $peserta['id'],
+            'status' => 'hadir',
+            'metode' => 'manual',
+            'dicatat_oleh' => $ketua['id'],
+            'waktu' => '2026-12-26 19:05:00',
+            'catatan' => 'Tes kunci sesi',
+        ]);
+
+        $gagalHapusSesi = false;
+        try {
+            $svc->hapusSesi($eventId, $sesi3Id, Auth::principal(), $req);
+        } catch (ValidasiException) {
+            $gagalHapusSesi = true;
+        }
+        assertTrue($gagalHapusSesi, 'Sesi yang sudah memiliki presensi harus ditolak saat dihapus');
+
+        // Hanya pembuat event yang boleh mengatur elemen form
+        loginAsUser($sekretaris['id']);
+        $gagalBukanPembuat = false;
+        try {
+            $svc->simpanFormFields($eventId, [
+                ['tipe' => 'teks', 'label' => 'Ukuran Kaos', 'nilai' => '', 'wajib' => 1],
+            ], Auth::principal(), $req);
+        } catch (ValidasiException) {
+            $gagalBukanPembuat = true;
+        }
+        assertTrue($gagalBukanPembuat, 'Bukan pembuat event tidak boleh mengatur form fields');
+
+        loginAsUser($ketua['id']);
+        $svc->simpanFormFields($eventId, [
+            ['tipe' => 'link', 'label' => 'Google Form', 'nilai' => 'https://example.com/form', 'wajib' => 0],
+            ['tipe' => 'pilihan', 'label' => 'Konsumsi', 'nilai' => "Nasi Kotak\nSnack", 'wajib' => 1],
+        ], Auth::principal(), $req);
+        $svc->ubahStatus($eventId, 'terbuka', Auth::principal(), $req);
+
+        // Peserta mengisi respons
+        $fields = EventFormField::findByEventId($eventId);
+        $pilihanId = (string) $fields[1]['id'];
+        loginAsPeserta($peserta['id']);
+        (new EventResponseService())->simpanRespons($eventId, [
+            'kehadiran' => 'hadir',
+            'nominal_shodaqoh' => '25000',
+            'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+            'jawaban' => [$pilihanId => 'Nasi Kotak'],
+        ], Auth::principal(), $req, new DateTimeImmutable('2026-12-20 10:00:00', new DateTimeZone('Asia/Jakarta')));
+
+        // Setelah ada respons: nominal_min, target, dan form_fields terkunci
+        loginAsUser($ketua['id']);
+        $gagalUbahMin = false;
+        try {
+            $svc->simpanFormBuilder($eventId, [
+                'deadline_form' => '2026-12-25 23:59',
+                'nominal_shodaqoh_min' => '50000',
+                'fields' => [],
+            ], Auth::principal(), $req);
+        } catch (ValidasiException) {
+            $gagalUbahMin = true;
+        }
+        assertTrue($gagalUbahMin, 'Form & nominal min harus terkunci setelah ada respons');
+
+        $gagalUbahFields = false;
+        try {
+            $svc->simpanFormFields($eventId, [], Auth::principal(), $req);
+        } catch (ValidasiException) {
+            $gagalUbahFields = true;
+        }
+        assertTrue($gagalUbahFields, 'Form fields harus terkunci setelah ada respons');
+    });
+});
+
+test('Fase 4: Validasi nominal minimum, deadline, status event, dan QRIS belum diunggah', function (): void {
+    withTransaction(function (): void {
+        $kel = createKelompokFixture('Kelompok EB Val');
+        $ketua = createUserFixture('ketua_desa', null);
+        $peserta = createPesertaFixture($kel, $ketua['id']);
+
+        loginAsUser($ketua['id']);
+        $svc = new EventBesarService();
+        $req = Request::create('POST', '/event/besar', [], [], '10.101.0.1');
+        $eventId = $svc->buat([
+            'judul' => 'Event Validasi',
+            'deadline_form' => '2026-12-20 12:00',
+            'nominal_shodaqoh_min' => '50000',
+            'target' => 'semua',
+            'sesi' => [
+                ['nama' => 'Sesi 1', 'mulai_at' => '2026-12-21 08:00', 'selesai_at' => '2026-12-21 10:00'],
+            ],
+        ], Auth::principal(), $req);
+
+        $respSvc = new EventResponseService();
+        $tz = new DateTimeZone('Asia/Jakarta');
+
+        // Status masih draft -> ditolak
+        loginAsPeserta($peserta['id']);
+        $tolakDraft = false;
+        try {
+            $respSvc->simpanRespons($eventId, [
+                'kehadiran' => 'hadir',
+                'nominal_shodaqoh' => '50000',
+                'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+            ], Auth::principal(), $req, new DateTimeImmutable('2026-12-19 10:00:00', $tz));
+        } catch (ValidasiException) {
+            $tolakDraft = true;
+        }
+        assertTrue($tolakDraft, 'Event draft tidak boleh diisi');
+
+        loginAsUser($ketua['id']);
+        $svc->ubahStatus($eventId, 'terbuka', Auth::principal(), $req);
+
+        // Nominal di bawah minimum -> ditolak
+        loginAsPeserta($peserta['id']);
+        $tolakNominal = false;
+        try {
+            $respSvc->simpanRespons($eventId, [
+                'kehadiran' => 'hadir',
+                'nominal_shodaqoh' => '40000',
+                'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+            ], Auth::principal(), $req, new DateTimeImmutable('2026-12-19 10:00:00', $tz));
+        } catch (ValidasiException) {
+            $tolakNominal = true;
+        }
+        assertTrue($tolakNominal, 'Nominal di bawah minimum harus ditolak');
+
+        // QRIS belum diunggah -> ditolak
+        Setting::simpan('qris_path', null, $ketua['id']);
+        $tolakQris = false;
+        try {
+            $respSvc->simpanRespons($eventId, [
+                'kehadiran' => 'hadir',
+                'nominal_shodaqoh' => '50000',
+                'metode_shodaqoh' => 'qris',
+            ], Auth::principal(), $req, new DateTimeImmutable('2026-12-19 10:00:00', $tz));
+        } catch (ValidasiException) {
+            $tolakQris = true;
+        }
+        assertTrue($tolakQris, 'QRIS harus ditolak jika gambar QRIS belum diunggah');
+
+        // Lewat deadline -> ditolak
+        $tolakDeadline = false;
+        try {
+            $respSvc->simpanRespons($eventId, [
+                'kehadiran' => 'hadir',
+                'nominal_shodaqoh' => '50000',
+                'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+            ], Auth::principal(), $req, new DateTimeImmutable('2026-12-20 12:01:00', $tz));
+        } catch (ValidasiException) {
+            $tolakDeadline = true;
+        }
+        assertTrue($tolakDeadline, 'Respons setelah deadline harus ditolak');
+    });
+});
+
+test('Fase 4: Satu respons per peserta, pencegahan duplikat DB, dan penolakan peserta di luar target', function (): void {
+    withTransaction(function (): void {
+        $kelA = createKelompokFixture('Kelompok Target A');
+        $kelB = createKelompokFixture('Kelompok Luar B');
+        $ketua = createUserFixture('ketua_desa', null);
+        $pesertaA = createPesertaFixture($kelA, $ketua['id']);
+        $pesertaB = createPesertaFixture($kelB, $ketua['id']);
+
+        loginAsUser($ketua['id']);
+        $svc = new EventBesarService();
+        $req = Request::create('POST', '/event/besar', [], [], '10.102.0.1');
+        $eventId = $svc->buat([
+            'judul' => 'Event Khusus A',
+            'deadline_form' => '2026-12-25 23:59',
+            'nominal_shodaqoh_min' => '10000',
+            'target' => 'kelompok_tertentu',
+            'kelompok_ids' => [$kelA],
+            'sesi' => [
+                ['nama' => 'Sesi 1', 'mulai_at' => '2026-12-26 08:00', 'selesai_at' => '2026-12-26 10:00'],
+            ],
+        ], Auth::principal(), $req);
+        $svc->ubahStatus($eventId, 'terbuka', Auth::principal(), $req);
+
+        $respSvc = new EventResponseService();
+        $tz = new DateTimeZone('Asia/Jakarta');
+
+        // Peserta luar target tidak bisa mengisi (service + HTTP 403)
+        loginAsPeserta($pesertaB['id']);
+        $tolakTarget = false;
+        try {
+            $respSvc->simpanRespons($eventId, [
+                'kehadiran' => 'hadir',
+                'nominal_shodaqoh' => '10000',
+                'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+            ], Auth::principal(), $req, new DateTimeImmutable('2026-12-20 10:00:00', $tz));
+        } catch (ValidasiException) {
+            $tolakTarget = true;
+        }
+        assertTrue($tolakTarget, 'Peserta di luar target tidak boleh mengisi');
+        assertSame(403, getHtml('/event/besar/' . $eventId . '/form')->status());
+
+        // Peserta target mengisi lalu memperbarui -> tetap 1 baris
+        loginAsPeserta($pesertaA['id']);
+        $respSvc->simpanRespons($eventId, [
+            'kehadiran' => 'hadir',
+            'nominal_shodaqoh' => '15000',
+            'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+        ], Auth::principal(), $req, new DateTimeImmutable('2026-12-20 10:00:00', $tz));
+        $respSvc->simpanRespons($eventId, [
+            'kehadiran' => 'hadir',
+            'nominal_shodaqoh' => '20000',
+            'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+        ], Auth::principal(), $req, new DateTimeImmutable('2026-12-20 10:05:00', $tz));
+
+        $cntStmt = pdo()->prepare('SELECT COUNT(*) FROM event_responses WHERE event_id = ? AND peserta_id = ?');
+        $cntStmt->execute([$eventId, $pesertaA['id']]);
+        assertSame(1, (int) $cntStmt->fetchColumn());
+
+        // Simulasi balapan insert langsung -> UNIQUE event_id + peserta_id menolak
+        $duplikatDb = false;
+        try {
+            EventResponse::insertBaru($eventId, $pesertaA['id'], [
+                'kehadiran' => 'hadir',
+                'alasan_izin' => null,
+                'nominal_shodaqoh' => 10000,
+                'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+                'jawaban_tambahan' => '{}',
+            ]);
+        } catch (PDOException) {
+            $duplikatDb = true;
+        }
+        assertTrue($duplikatDb, 'UNIQUE (event_id, peserta_id) harus mencegah baris ganda');
+    });
+});
+
+test('Fase 4: Izin berlaku untuk semua sesi, bebas alpa, dan batal saat diubah menjadi hadir', function (): void {
+    withTransaction(function (): void {
+        $kel = createKelompokFixture('Kelompok EB Izin');
+        $ketua = createUserFixture('ketua_desa', null);
+        $peserta1 = createPesertaFixture($kel, $ketua['id']);
+        $peserta2 = createPesertaFixture($kel, $ketua['id']);
+
+        loginAsUser($ketua['id']);
+        $svc = new EventBesarService();
+        $req = Request::create('POST', '/event/besar', [], [], '10.103.0.1');
+        $eventId = $svc->buat([
+            'judul' => 'Event Izin Multi Sesi',
+            'deadline_form' => '2026-12-15 23:59',
+            'nominal_shodaqoh_min' => '20000',
+            'target' => 'semua',
+            'sesi' => [
+                ['nama' => 'Sesi 1', 'mulai_at' => '2026-12-10 08:00', 'selesai_at' => '2026-12-10 10:00'],
+                ['nama' => 'Sesi 2', 'mulai_at' => '2026-12-10 13:00', 'selesai_at' => '2026-12-10 15:00'],
+            ],
+        ], Auth::principal(), $req);
+        $svc->ubahStatus($eventId, 'terbuka', Auth::principal(), $req);
+        $sesiList = EventSesi::findByEventId($eventId);
+        $sesi1Id = (int) $sesiList[0]['id'];
+        $sesi2Id = (int) $sesiList[1]['id'];
+
+        $respSvc = new EventResponseService();
+        $tz = new DateTimeZone('Asia/Jakarta');
+
+        // Peserta 1 memilih izin -> tidak perlu shodaqoh (0, null) dan otomatis izin di semua sesi
+        loginAsPeserta($peserta1['id']);
+        $respSvc->simpanRespons($eventId, [
+            'kehadiran' => 'izin',
+            'alasan_izin' => 'Sakit demam',
+        ], Auth::principal(), $req, new DateTimeImmutable('2026-12-09 10:00:00', $tz));
+
+        $resp1 = EventResponse::findByEventPeserta($eventId, $peserta1['id']);
+        assertSame(0, (int) $resp1['nominal_shodaqoh']);
+        assertSame(null, $resp1['metode_shodaqoh']);
+        assertSame('izin', Presensi::findBySesiPeserta($sesi1Id, $peserta1['id'])['status'] ?? null);
+        assertSame('izin', Presensi::findBySesiPeserta($sesi2Id, $peserta1['id'])['status'] ?? null);
+
+        // Jalankan alpa otomatis -> peserta 1 TIDAK jadi alpa, peserta 2 jadi alpa
+        $tutupSvc = new PresensiTutupService();
+        $tutupSvc->prosesSesi($sesi1Id, new DateTimeImmutable('2026-12-10 10:05:00', $tz));
+        assertSame('izin', Presensi::findBySesiPeserta($sesi1Id, $peserta1['id'])['status'] ?? null);
+        assertSame('alpa', Presensi::findBySesiPeserta($sesi1Id, $peserta2['id'])['status'] ?? null);
+
+        // Peserta 2 juga izin dulu lalu punya presensi nyata di sesi 2, lalu ubah ke hadir -> presensi nyata tetap, izin batal
+        loginAsPeserta($peserta2['id']);
+        $respSvc->simpanRespons($eventId, [
+            'kehadiran' => 'izin',
+            'alasan_izin' => 'Urusan keluarga',
+        ], Auth::principal(), $req, new DateTimeImmutable('2026-12-09 11:00:00', $tz));
+
+        // Misal di sesi 2 ternyata sempat discan hadir (presensi nyata)
+        pdo()->prepare("DELETE FROM presensi WHERE sesi_id = ? AND peserta_id = ?")->execute([$sesi2Id, $peserta2['id']]);
+        Presensi::catat([
+            'event_id' => $eventId,
+            'sesi_id' => $sesi2Id,
+            'peserta_id' => $peserta2['id'],
+            'status' => 'hadir',
+            'metode' => 'qr',
+            'dicatat_oleh' => $ketua['id'],
+            'waktu' => '2026-12-10 13:05:00',
+            'catatan' => null,
+        ]);
+
+        // Peserta 1 ubah dari izin ke hadir -> izin di sesi 1 & 2 dihapus
+        loginAsPeserta($peserta1['id']);
+        $respSvc->simpanRespons($eventId, [
+            'kehadiran' => 'hadir',
+            'nominal_shodaqoh' => '25000',
+            'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+        ], Auth::principal(), $req, new DateTimeImmutable('2026-12-09 12:00:00', $tz));
+        assertSame(null, Presensi::findBySesiPeserta($sesi1Id, $peserta1['id']));
+        assertSame(null, Presensi::findBySesiPeserta($sesi2Id, $peserta1['id']));
+
+        // Peserta 2 ubah ke hadir -> presensi nyata QR di sesi 2 tetap bertahan
+        loginAsPeserta($peserta2['id']);
+        $respSvc->simpanRespons($eventId, [
+            'kehadiran' => 'hadir',
+            'nominal_shodaqoh' => '20000',
+            'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+        ], Auth::principal(), $req, new DateTimeImmutable('2026-12-09 12:05:00', $tz));
+        assertSame('hadir', Presensi::findBySesiPeserta($sesi2Id, $peserta2['id'])['status'] ?? null);
+        assertSame('qr', Presensi::findBySesiPeserta($sesi2Id, $peserta2['id'])['metode'] ?? null);
+    });
+});
+
+test('Fase 4: Scan presensi QR multi-sesi event besar memakai mekanisme Fase 3', function (): void {
+    withTransaction(function (): void {
+        $kel = createKelompokFixture('Kelompok EB Scan');
+        $ketua = createUserFixture('ketua_desa', null);
+        $divPres = createUserFixture('divisi_presensi', null);
+        $peserta = createPesertaFixture($kel, $ketua['id']);
+
+        loginAsUser($ketua['id']);
+        $svc = new EventBesarService();
+        $req = Request::create('POST', '/event/besar', [], [], '10.104.0.1');
+        $eventId = $svc->buat([
+            'judul' => 'Event Scan Multi Sesi',
+            'deadline_form' => '2026-12-25 23:59',
+            'nominal_shodaqoh_min' => '0',
+            'target' => 'semua',
+            'sesi' => [
+                ['nama' => 'Sesi Pagi', 'mulai_at' => '2026-12-20 08:00', 'selesai_at' => '2026-12-20 10:00'],
+                ['nama' => 'Sesi Sore', 'mulai_at' => '2026-12-20 15:00', 'selesai_at' => '2026-12-20 17:00'],
+            ],
+        ], Auth::principal(), $req);
+        $svc->ubahStatus($eventId, 'terbuka', Auth::principal(), $req);
+        $sesiList = EventSesi::findByEventId($eventId);
+
+        $tz = new DateTimeZone('Asia/Jakarta');
+        $aktif = EventSesi::sesiDalamJendelaPresensi(new DateTimeImmutable('2026-12-20 07:50:00', $tz));
+        $aktifIds = array_map(static fn (array $r): int => (int) $r['id'], $aktif);
+        assertTrue(in_array((int) $sesiList[0]['id'], $aktifIds, true), 'Sesi pagi event besar harus muncul di daftar scan');
+
+        loginAsUser($divPres['id']);
+        $presSvc = new PresensiService();
+        $res = $presSvc->scanQr(
+            (int) $sesiList[0]['id'],
+            $peserta['token'],
+            Auth::principal(),
+            $req,
+            new DateTimeImmutable('2026-12-20 08:05:00', $tz)
+        );
+        assertSame('success', $res['status']);
+        assertSame('hadir', Presensi::findBySesiPeserta((int) $sesiList[0]['id'], $peserta['id'])['status'] ?? null);
+    });
+});
+
+test('Fase 4: Konfirmasi shodaqoh hanya oleh bendahara dan hak akses 403 per role + cakupan', function (): void {
+    withTransaction(function (): void {
+        $kelA = createKelompokFixture('Kelompok Scope A');
+        $kelB = createKelompokFixture('Kelompok Scope B');
+        $ketua = createUserFixture('ketua_desa', null);
+        $bendahara = createUserFixture('bendahara_desa', null);
+        $pembina = createUserFixture('pembina_desa', null);
+        $ketuaKelA = createUserFixture('ketua_kelompok', $kelA);
+        $divPres = createUserFixture('divisi_presensi', null);
+
+        $pesertaA = createPesertaFixture($kelA, $ketua['id']);
+        $pesertaB = createPesertaFixture($kelB, $ketua['id']);
+        pdo()->prepare('UPDATE peserta SET nama = ? WHERE id = ?')->execute(['Peserta Scope A', $pesertaA['id']]);
+        pdo()->prepare('UPDATE peserta SET nama = ? WHERE id = ?')->execute(['Peserta Scope B', $pesertaB['id']]);
+
+        loginAsUser($ketua['id']);
+        $svc = new EventBesarService();
+        $req = Request::create('POST', '/event/besar', [], [], '10.105.0.1');
+        $eventId = $svc->buat([
+            'judul' => 'Event Hak Akses',
+            'deadline_form' => '2026-12-25 23:59',
+            'nominal_shodaqoh_min' => '10000',
+            'target' => 'semua',
+            'sesi' => [
+                ['nama' => 'Sesi 1', 'mulai_at' => '2026-12-26 08:00', 'selesai_at' => '2026-12-26 10:00'],
+            ],
+        ], Auth::principal(), $req);
+        $svc->ubahStatus($eventId, 'terbuka', Auth::principal(), $req);
+
+        $tz = new DateTimeZone('Asia/Jakarta');
+        $respSvc = new EventResponseService();
+        loginAsPeserta($pesertaA['id']);
+        $respAId = $respSvc->simpanRespons($eventId, [
+            'kehadiran' => 'hadir',
+            'nominal_shodaqoh' => '30000',
+            'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+        ], Auth::principal(), $req, new DateTimeImmutable('2026-12-20 10:00:00', $tz));
+
+        loginAsPeserta($pesertaB['id']);
+        $respSvc->simpanRespons($eventId, [
+            'kehadiran' => 'hadir',
+            'nominal_shodaqoh' => '40000',
+            'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+        ], Auth::principal(), $req, new DateTimeImmutable('2026-12-20 10:00:00', $tz));
+
+        // Ketua desa, pembina, ketua kelompok -> 403 konfirmasi shodaqoh
+        foreach ([$ketua['id'], $pembina['id'], $ketuaKelA['id']] as $uid) {
+            loginAsUser($uid);
+            $res = app()->handle(Request::create(
+                'POST',
+                '/event/besar/' . $eventId . '/shodaqoh/' . $respAId . '/konfirmasi',
+                ['_token' => Csrf::token()],
+                [],
+                '127.0.0.1',
+                'TestAgent/1.0'
+            ));
+            assertSame(403, $res->status());
+        }
+
+        // Pembina -> 403 semua endpoint tulis event besar
+        loginAsUser($pembina['id']);
+        $pembinaPost = app()->handle(Request::create(
+            'POST',
+            '/event/besar',
+            ['_token' => Csrf::token(), 'judul' => 'X'],
+            [],
+            '127.0.0.1',
+            'TestAgent/1.0'
+        ));
+        assertSame(403, $pembinaPost->status());
+
+        // Divisi presensi -> 403 ekspor respons
+        loginAsUser($divPres['id']);
+        assertSame(403, getHtml('/event/besar/' . $eventId . '/ekspor')->status());
+
+        // Bendahara konfirmasi shodaqoh -> sukses & tidak masuk kas_transaksi
+        loginAsUser($bendahara['id']);
+        $konfRes = app()->handle(Request::create(
+            'POST',
+            '/event/besar/' . $eventId . '/shodaqoh/' . $respAId . '/konfirmasi',
+            ['_token' => Csrf::token()],
+            [],
+            '127.0.0.1',
+            'TestAgent/1.0'
+        ));
+        assertSame(302, $konfRes->status());
+        $updated = EventResponse::findById($respAId);
+        assertSame('dikonfirmasi', $updated['status_konfirmasi']);
+        assertSame($bendahara['id'], (int) $updated['dikonfirmasi_oleh']);
+        $kasCount = (int) pdo()->query('SELECT COUNT(*) FROM kas_transaksi')->fetchColumn();
+        assertSame(0, $kasCount);
+
+        // Ketua kelompok A hanya melihat peserta kelompok A di rekap & ekspor
+        loginAsUser($ketuaKelA['id']);
+        $detail = getHtml('/event/besar/' . $eventId);
+        assertSame(200, $detail->status());
+        assertContains('Peserta Scope A', $detail->body());
+        assertNotContains('Peserta Scope B', $detail->body());
+    });
+});
+
+test('Fase 4: Ekspor CSV UTF-8 BOM, anti CSV injection, tanpa kontak orang tua, dan audit log', function (): void {
+    withTransaction(function (): void {
+        $kel = createKelompokFixture('Kelompok CSV');
+        $ketua = createUserFixture('ketua_desa', null);
+        $peserta = createPesertaFixture($kel, $ketua['id']);
+        pdo()->prepare(
+            'UPDATE peserta SET nama = ?, no_wa = ?, nama_ayah = ?, no_wa_ayah = ? WHERE id = ?'
+        )->execute(['=CMD("calc")', '6281234567899', 'Bapak Rahasia', '6289999999999', $peserta['id']]);
+
+        loginAsUser($ketua['id']);
+        $svc = new EventBesarService();
+        $req = Request::create('POST', '/event/besar', [], [], '10.106.0.1');
+        $eventId = $svc->buat([
+            'judul' => 'Event Ekspor CSV',
+            'deadline_form' => '2026-12-25 23:59',
+            'nominal_shodaqoh_min' => '10000',
+            'target' => 'semua',
+            'sesi' => [
+                ['nama' => 'Sesi 1', 'mulai_at' => '2026-12-26 08:00', 'selesai_at' => '2026-12-26 10:00'],
+            ],
+        ], Auth::principal(), $req);
+        $svc->ubahStatus($eventId, 'terbuka', Auth::principal(), $req);
+
+        loginAsPeserta($peserta['id']);
+        (new EventResponseService())->simpanRespons($eventId, [
+            'kehadiran' => 'izin',
+            'alasan_izin' => '+SUM(1,2)',
+        ], Auth::principal(), $req, new DateTimeImmutable('2026-12-20 10:00:00', new DateTimeZone('Asia/Jakarta')));
+
+        loginAsUser($ketua['id']);
+        $resp = getHtml('/event/besar/' . $eventId . '/ekspor');
+        assertSame(200, $resp->status());
+        $csv = $resp->body();
+
+        assertTrue(str_starts_with($csv, "\xEF\xBB\xBF"), 'CSV harus diawali UTF-8 BOM');
+        assertContains("'=CMD(\"\"calc\"\")", $csv);
+        assertContains("'+SUM(1,2)", $csv);
+        assertNotContains('6281234567899', $csv);
+        assertNotContains('Bapak Rahasia', $csv);
+        assertNotContains('6289999999999', $csv);
+
+        $auditStmt = pdo()->prepare("SELECT COUNT(*) FROM audit_logs WHERE aksi = 'export_csv' AND entitas_id = ?");
+        $auditStmt->execute([$eventId]);
+        assertSame(1, (int) $auditStmt->fetchColumn());
+    });
+});
+
+test('Fase 4: Tampilan peserta menu Event menampilkan event besar dan form respons', function (): void {
+    withTransaction(function (): void {
+        $kel = createKelompokFixture('Kelompok UI Peserta');
+        $ketua = createUserFixture('ketua_desa', null);
+        $peserta = createPesertaFixture($kel, $ketua['id']);
+
+        loginAsUser($ketua['id']);
+        $svc = new EventBesarService();
+        $req = Request::create('POST', '/event/besar', [], [], '10.107.0.1');
+        $eventId = $svc->buat([
+            'judul' => 'Kemah Pemuda KMM Unik',
+            'deadline_form' => '2026-12-25 23:59',
+            'nominal_shodaqoh_min' => '15000',
+            'target' => 'semua',
+            'sesi' => [
+                ['nama' => 'Sesi Pembukaan', 'mulai_at' => '2026-12-26 08:00', 'selesai_at' => '2026-12-26 10:00'],
+            ],
+        ], Auth::principal(), $req);
+        $svc->ubahStatus($eventId, 'terbuka', Auth::principal(), $req);
+
+        loginAsPeserta($peserta['id']);
+        $listPage = getHtml('/event');
+        assertSame(200, $listPage->status());
+        assertContains('Kemah Pemuda KMM Unik', $listPage->body());
+
+        $formPage = getHtml('/event/besar/' . $eventId . '/form');
+        assertSame(200, $formPage->status());
+        assertContains('Kemah Pemuda KMM Unik', $formPage->body());
+        assertContains('Sesi Pembukaan', $formPage->body());
+    });
+});
+
+test('Fase 4: Form Google Form kondisional (hadir, qris, izin), radio, dan upload berkas privat', function (): void {
+    withTransaction(function (): void {
+        $kelA = createKelompokFixture('Kelompok GF A');
+        $kelB = createKelompokFixture('Kelompok GF B');
+        $ketua = createUserFixture('ketua_desa', null);
+        $ketuaKelB = createUserFixture('ketua_kelompok', $kelB);
+        $pesertaA = createPesertaFixture($kelA, $ketua['id']);
+        $pesertaA2 = createPesertaFixture($kelA, $ketua['id']);
+
+        loginAsUser($ketua['id']);
+        $svc = new EventBesarService();
+        $req = Request::create('POST', '/event/besar', [], [], '10.108.0.1');
+
+        // Buat event hanya dengan tanggal & jam (tanpa nominal shodaqoh di awal)
+        $eventId = $svc->buat([
+            'judul' => 'Kemah Akbar Google Form',
+            'mulai_at' => '2026-12-27 08:00',
+            'selesai_at' => '2026-12-28 15:00',
+            'lokasi' => 'Bumi Perkemahan',
+            'target' => 'semua',
+        ], Auth::principal(), $req);
+
+        $ev = Event::findBesarById($eventId);
+        assertSame('2026-12-27 08:00:00', $ev['mulai_at']);
+        assertSame('2026-12-28 15:00:00', $ev['selesai_at']);
+        assertSame(1, count($ev['sesi_list']));
+
+        // Konfigurasi Form Builder (bagian Hadir & Izin; bagian 'qris' sudah dihapus dan ditolak)
+        $tolakBagianQris = false;
+        try {
+            $svc->simpanFormBuilder($eventId, [
+                'deadline_form' => '2026-12-26 23:59',
+                'nominal_shodaqoh_min' => '20000',
+                'fields' => [
+                    ['bagian' => 'qris', 'tipe' => 'file', 'label' => 'Bukti', 'nilai' => '', 'wajib' => 1],
+                ],
+            ], Auth::principal(), $req);
+        } catch (ValidasiException) {
+            $tolakBagianQris = true;
+        }
+        assertTrue($tolakBagianQris, 'Bagian qris di form builder harus ditolak karena sudah dihapus');
+
+        $svc->simpanFormBuilder($eventId, [
+            'deadline_form' => '2026-12-26 23:59',
+            'nominal_shodaqoh_min' => '20000',
+            'fields' => [
+                ['bagian' => 'hadir', 'tipe' => 'radio', 'label' => 'Ukuran Jersey', 'nilai' => "M\nL\nXL", 'wajib' => 1],
+                ['bagian' => 'izin', 'tipe' => 'file', 'label' => 'Surat Izin', 'nilai' => '', 'wajib' => 1],
+                ['bagian' => 'izin', 'tipe' => 'link', 'label' => 'Unduh Format Surat', 'nilai' => 'https://example.com/surat.pdf', 'wajib' => 0],
+            ],
+        ], Auth::principal(), $req);
+        $svc->ubahStatus($eventId, 'terbuka', Auth::principal(), $req);
+
+        // Siapkan QRIS dummy
+        $qrisImg = buatGambarUji(300, 300);
+        $qrisRel = 'qris/uji-gf-' . bin2hex(random_bytes(4)) . '.jpg';
+        $qrisAbs = dirname(__DIR__) . '/storage/uploads/' . $qrisRel;
+        if (!is_dir(dirname($qrisAbs))) {
+            mkdir(dirname($qrisAbs), 0755, true);
+        }
+        copy($qrisImg, $qrisAbs);
+        Setting::simpan('qris_path', $qrisRel, $ketua['id']);
+
+        $fields = EventFormField::findByEventId($eventId);
+        $jerseyId = (string) $fields[0]['id'];
+        $suratId = (string) $fields[1]['id'];
+
+        $respSvc = new EventResponseService();
+        $tz = new DateTimeZone('Asia/Jakarta');
+        $now = new DateTimeImmutable('2026-12-20 10:00:00', $tz);
+
+        // 1. Hadir + Tunai -> wajib nama_penerima dan bagian 'hadir', bagian 'izin' tidak memblokir
+        loginAsPeserta($pesertaA['id']);
+        $tolakPenerimaKosong = false;
+        try {
+            $respSvc->simpanRespons($eventId, [
+                'kehadiran' => 'hadir',
+                'nominal_shodaqoh' => '20000',
+                'metode_shodaqoh' => 'tunai',
+                'jawaban' => [$jerseyId => 'L'],
+            ], Auth::principal(), $req, $now);
+        } catch (ValidasiException) {
+            $tolakPenerimaKosong = true;
+        }
+        assertTrue($tolakPenerimaKosong, 'Nama penerima wajib diisi untuk metode tunai');
+
+        $tolakJerseyKosong = false;
+        try {
+            $respSvc->simpanRespons($eventId, [
+                'kehadiran' => 'hadir',
+                'nominal_shodaqoh' => '20000',
+                'metode_shodaqoh' => 'tunai',
+                'nama_penerima' => 'Bendahara Panitia',
+                'jawaban' => [],
+            ], Auth::principal(), $req, $now);
+        } catch (ValidasiException) {
+            $tolakJerseyKosong = true;
+        }
+        assertTrue($tolakJerseyKosong, 'Field wajib bagian hadir harus divalidasi saat hadir');
+
+        $respSvc->simpanRespons($eventId, [
+            'kehadiran' => 'hadir',
+            'nominal_shodaqoh' => '20000',
+            'metode_shodaqoh' => 'tunai',
+            'nama_penerima' => 'Bendahara Panitia',
+            'jawaban' => [$jerseyId => 'L'],
+        ], Auth::principal(), $req, $now);
+
+        // 2. Hadir + QRIS -> bukti_transfer bawaan wajib diunggah & tersimpan privat di _bukti_transfer
+        $tolakBuktiKosong = false;
+        try {
+            $respSvc->simpanRespons($eventId, [
+                'kehadiran' => 'hadir',
+                'nominal_shodaqoh' => '25000',
+                'metode_shodaqoh' => 'qris',
+                'jawaban' => [$jerseyId => 'XL'],
+            ], Auth::principal(), $req, $now);
+        } catch (ValidasiException) {
+            $tolakBuktiKosong = true;
+        }
+        assertTrue($tolakBuktiKosong, 'Upload bukti transfer wajib untuk metode QRIS');
+
+        $buktiImg = buatGambarUji(400, 400);
+        $reqQris = Request::create('POST', '/event/besar/' . $eventId . '/form', [], [], '10.108.0.2', 'TestAgent/1.0', [
+            'bukti_transfer' => [
+                'name' => 'bukti.jpg',
+                'type' => 'image/jpeg',
+                'tmp_name' => $buktiImg,
+                'error' => UPLOAD_ERR_OK,
+                'size' => filesize($buktiImg),
+            ],
+        ]);
+        $respQrisId = $respSvc->simpanRespons($eventId, [
+            'kehadiran' => 'hadir',
+            'nominal_shodaqoh' => '25000',
+            'metode_shodaqoh' => 'qris',
+            'jawaban' => [$jerseyId => 'XL'],
+        ], Auth::principal(), $reqQris, $now);
+
+        // Peserta pemilik bisa melihat berkas _bukti_transfer, peserta lain & ketua kelompok lain ditolak 403
+        assertSame(200, getHtml('/event/besar/' . $eventId . '/berkas/' . $respQrisId . '/_bukti_transfer')->status());
+
+        loginAsPeserta($pesertaA2['id']);
+        assertSame(403, getHtml('/event/besar/' . $eventId . '/berkas/' . $respQrisId . '/_bukti_transfer')->status());
+
+        loginAsUser($ketuaKelB['id']);
+        assertSame(403, getHtml('/event/besar/' . $eventId . '/berkas/' . $respQrisId . '/_bukti_transfer')->status());
+
+        // 3. Izin -> bagian 'hadir' & 'qris' tidak memblokir; bagian 'izin' file upload wajib
+        loginAsPeserta($pesertaA2['id']);
+        $tolakSuratKosong = false;
+        try {
+            $respSvc->simpanRespons($eventId, [
+                'kehadiran' => 'izin',
+                'alasan_izin' => 'Acara keluarga',
+            ], Auth::principal(), $req, $now);
+        } catch (ValidasiException) {
+            $tolakSuratKosong = true;
+        }
+        assertTrue($tolakSuratKosong, 'Field wajib bagian izin harus divalidasi saat izin');
+
+        $suratImg = buatGambarUji(400, 400);
+        $reqIzin = Request::create('POST', '/event/besar/' . $eventId . '/form', [], [], '10.108.0.3', 'TestAgent/1.0', [
+            'jawaban_file' => [
+                $suratId => [
+                    'name' => 'surat.jpg',
+                    'type' => 'image/jpeg',
+                    'tmp_name' => $suratImg,
+                    'error' => UPLOAD_ERR_OK,
+                    'size' => filesize($suratImg),
+                ],
+            ],
+        ]);
+        $respSvc->simpanRespons($eventId, [
+            'kehadiran' => 'izin',
+            'alasan_izin' => 'Acara keluarga',
+        ], Auth::principal(), $reqIzin, $now);
+
+        @unlink($qrisImg);
+        @unlink($qrisAbs);
+        @unlink($buktiImg);
+        @unlink($suratImg);
     });
 });
 

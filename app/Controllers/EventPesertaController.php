@@ -19,6 +19,7 @@ final class EventPesertaController extends BaseController
         return $this->render($request, 'peserta/event', [
             'pageTitle' => 'Event Pengajian',
             'events' => Event::daftarUntukPeserta($kelompokId, $pesertaId),
+            'eventsBesar' => Event::daftarBesarUntukPeserta($kelompokId, $pesertaId),
         ], 'layouts/app_bottom_nav');
     }
 }

@@ -26,14 +26,13 @@ final class PresensiController extends BaseController
         $bisaScan = Access::canPrincipal($principal, 'presensi', 'C');
 
         $sesiAktif = $bisaScan ? EventSesi::sesiDalamJendelaPresensi() : [];
-        $events = Event::semuaRutin($scope);
-        $events = array_values(array_filter(
-            $events,
-            static fn (array $e): bool => ($e['status'] ?? '') !== 'draft'
-        ));
+        $events = Event::semuaNonDraft($scope);
 
         foreach ($events as &$ev) {
             $ev['rekap'] = Presensi::rekapRingkasEvent((int) $ev['id'], $scope);
+            if (($ev['jenis'] ?? '') === 'besar') {
+                $ev['sesi_list'] = Presensi::rekapPerSesiEvent((int) $ev['id'], $scope);
+            }
         }
         unset($ev);
 
