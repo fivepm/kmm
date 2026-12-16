@@ -27,6 +27,10 @@ final class App
 
     public function handle(Request $request): Response
     {
+        if ($request->expectsJson()) {
+            ini_set('display_errors', '0');
+        }
+
         try {
             return $this->router->dispatch($request);
         } catch (Throwable $exception) {
