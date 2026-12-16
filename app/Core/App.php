@@ -14,6 +14,10 @@ final class App
     {
         Config::load($root);
         date_default_timezone_set((string) Config::get('app.timezone', 'Asia/Jakarta'));
+        if (!Config::get('app.debug')) {
+            ini_set('display_errors', '0');
+            ini_set('display_startup_errors', '0');
+        }
         Session::start();
 
         $this->router = new Router();

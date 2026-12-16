@@ -4,6 +4,9 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Tolak akses ke file tersembunyi (dotfiles) seperti .env atau .git.
+    RewriteRule ^\. - [F,L]
+
     # Sajikan file statis yang benar-benar ada di public/.
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d

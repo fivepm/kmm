@@ -30,4 +30,13 @@ final class LoginAttempt
 
         return (int) $stmt->fetchColumn();
     }
+
+    public static function cleanupOlderThan(int $days = 30): int
+    {
+        $cutoff = date('Y-m-d H:i:s', time() - (max(1, $days) * 86400));
+        $stmt = Database::pdo()->prepare('DELETE FROM login_attempts WHERE created_at < ?');
+        $stmt->execute([$cutoff]);
+
+        return $stmt->rowCount();
+    }
 }

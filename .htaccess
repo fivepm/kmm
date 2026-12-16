@@ -7,7 +7,7 @@ DirectoryIndex public/index.php
     RewriteEngine On
 
     # Tolak akses langsung ke file dan folder internal bila docroot salah arah.
-    RewriteRule ^(\.env|composer\.(json|lock)|package(-lock)?\.json|tailwind\.config\.js|phinx\.php|AGENTS\.md|app|config|db|docs|node_modules|resources|scripts|storage|tests|vendor)(/|$) - [F,L]
+    RewriteRule ^(\.env|composer\.(json|lock)|package(-lock)?\.json|tailwind\.config\.js|phinx\.php|AGENTS\.md|app|bin|config|db|docs|graphify-out|node_modules|resources|scripts|storage|tests|vendor)(/|$) - [F,L]
 
     # Sajikan aset publik yang benar-benar ada di dalam public/.
     RewriteCond %{DOCUMENT_ROOT}/public/$1 -f
