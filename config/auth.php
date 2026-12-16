@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Core\Env;
+
 return [
     'pin_length' => 6,
     'pending_ttl' => 300,
@@ -13,4 +15,11 @@ return [
     'pending_key' => '_auth_pending',
     'csrf_key' => '_csrf_token',
     'flash_key' => '_flash',
+    'webauthn' => [
+        'rp_id' => Env::get('WEBAUTHN_RP_ID', 'localhost'),
+        'rp_name' => Env::get('WEBAUTHN_RP_NAME', 'Aplikasi KMM'),
+        'origin' => rtrim(Env::get('WEBAUTHN_ORIGIN', 'http://localhost'), '/'),
+        'challenge_ttl' => 300,
+        'challenge_key' => '_webauthn_challenge',
+    ],
 ];
