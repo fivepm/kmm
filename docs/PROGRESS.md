@@ -3,7 +3,7 @@
 ## Status saat ini
 - Fase selesai: Fase 6 — Passkey WebAuthn & Penyempurnaan Rilis (16 Desember 2026)
 - Fase berikutnya: Fase 7 — Notifikasi WhatsApp (PRD 6.11, 13)
-- Commit terakhir: `(lihat git log)` — Fase 6 selesai (Bagian A & B)
+- Commit terakhir: `b5ab90b` — `fix(fase-6): matikan display_errors pada endpoint JSON agar respons tidak rusak`
 - Verifikasi terakhir: `php tests/run.php` lulus **60/60**; `php vendor/bin/phinx migrate -e development` sukses.
 
 ## Riwayat fase
@@ -15,21 +15,22 @@
 - Fase 6 (16 Desember 2026): Passkey WebAuthn (`lbuchs/webauthn`), login langsung tanpa QR/PIN, pencabutan passkey saat reset PIN/regenerasi QR, PWA (`manifest.webmanifest` + `sw.js` minimal), header keamanan & CSP, pembersihan `login_attempts`, cadangan database (`bin/backup.php`), `docs/DEPLOY.md`, serta tes matriks hak akses semua route dan IDOR.
 
 ## Peta kode
-*(Berdasarkan graf kode `graphify-out/graph.json`: 2.693 node, 7.149 edge, 198 komunitas)*
-- `public/index.php`, `public/.htaccess`, `.htaccess`: front controller & rewrite.
-- `app/Core/`: `App`, `Config`, `Env`, `Database`, `Request`, `Response`, `Session`, `Flash`, `Csrf`, `View`, `Router` (auto CSRF & read-only pembina), `helpers.php`.
-- `config/`: `app.php` (`Asia/Jakarta`), `database.php`, `auth.php`, `permissions.php` (matriks tunggal), `menu.php`, `modules.php`, `routes.php`.
+*(Berdasarkan graf kode `graphify-out/graph.json`: 2.781 node, 7.530 edge, 191 komunitas)*
+- `public/`: `index.php`, `.htaccess`, `manifest.webmanifest`, `sw.js`, `assets/{css,fonts,icons,js,vendor}` (termasuk `passkey.js`, `login.js`, `app.js`).
+- `.htaccess`, `docs/DEPLOY.md`: proteksi direktori non-publik & panduan deploy shared hosting.
+- `app/Core/`: `App` (matikan `display_errors` di JSON/produksi), `Config`, `Env`, `Database`, `Request`, `Response` (header keamanan & CSP), `Session`, `Flash`, `Csrf`, `View`, `Router` (auto CSRF & read-only pembina), `helpers.php`.
+- `config/`: `app.php` (`Asia/Jakarta`), `database.php`, `auth.php` (termasuk `webauthn`), `permissions.php` (matriks tunggal), `menu.php`, `modules.php`, `routes.php`.
 - `app/Middleware/`: `AuthMiddleware`, `GuestMiddleware`, `RoleMiddleware` (`can:resource,ability`), `ReadOnlyPembinaMiddleware`, `CsrfMiddleware`.
-- `app/Controllers/`: `BaseController`, `AuthController`, `HomeController`, `DashboardController`, `BerandaController`, `KelompokController`, `KategoriUsiaController`, `PesertaController`, `FotoController`, `FotoRequestController`, `AkunController`, `PengaturanController`, `EventRutinController`, `EventBesarController`, `EventResponseController`, `PresensiController`, `IzinController`, `EventPesertaController`, `KasController`, `ShodaqohKasController`, `TabunganController`, `NotulensiController`, `LogAktivitasController`, `PlaceholderController`, `ProfilController`.
-- `app/Models/`: `User`, `Peserta`, `Kelompok`, `KategoriUsia`, `FotoRequest`, `LoginAttempt`, `Setting`, `Event`, `EventSesi`, `EventFormField`, `EventResponse`, `Presensi`, `Izin`, `KasTransaksi`, `ShodaqohKas`, `TabunganTransaksi`, `Notulensi`, `NotulensiLampiran`, `AuditLogModel`.
+- `app/Controllers/`: `BaseController`, `AuthController`, `HomeController`, `DashboardController`, `BerandaController`, `KelompokController`, `KategoriUsiaController`, `PesertaController`, `FotoController`, `FotoRequestController`, `AkunController`, `PengaturanController`, `EventRutinController`, `EventBesarController`, `EventResponseController`, `PresensiController`, `IzinController`, `EventPesertaController`, `KasController`, `ShodaqohKasController`, `TabunganController`, `NotulensiController`, `LogAktivitasController`, `PasskeyController`, `PlaceholderController`, `ProfilController`.
+- `app/Models/`: `User`, `Peserta`, `Kelompok`, `KategoriUsia`, `FotoRequest`, `Passkey`, `LoginAttempt`, `Setting`, `Event`, `EventSesi`, `EventFormField`, `EventResponse`, `Presensi`, `Izin`, `KasTransaksi`, `ShodaqohKas`, `TabunganTransaksi`, `Notulensi`, `NotulensiLampiran`, `AuditLogModel`.
 - `app/Services/`:
   - `Access`, `Scope` (helper cakupan WAJIB: `constrain()`, `assertKelompok()`, `allowsKelompok()`, `ownPesertaId()`).
-  - `AuditLog::catat()` — WAJIB untuk semua tulis/transaksi/ekspor dalam `Database::transaction()`; redaksi kunci sensitif.
-  - `WaQueue::tambah()` — belum ada (Fase 6).
-  - Lainnya: `Auth`, `AuthService`, `QrToken`, `LoginThrottle`, `Menu`, `KelompokService`, `KategoriUsiaService`, `PesertaService`, `AkunService`, `PengaturanService`, `FotoService`, `FotoRequestService`, `UploadGambar`, `UploadBerkas`, `CsvExport`, `NomorWa`, `QrCode`, `EventRutinService`, `EventBesarService`, `EventResponseService`, `EventRekapExportService`, `PresensiService`, `IzinService`, `PresensiTutupService`, `KasService`, `ShodaqohKasService`, `TabunganService`, `NotulensiService`, `NotulensiPdfService`, `ValidasiException`.
-- `app/Views/`: `layouts/{auth,app_sidebar,app_bottom_nav}`, `partials/{sidebar,bottom_nav,flash}`, halaman `auth/`, `dashboard/`, `peserta/`, `kelompok/`, `kategori_usia/`, `akun/`, `foto/`, `pengaturan/`, `event/`, `presensi/`, `izin/`, `kas/`, `shodaqoh/`, `tabungan/`, `notulensi/`, `log/`, `profile/`, `errors/`.
-- `bin/presensi-tutup.php`: cron 5 menit untuk alpa otomatis setelah sesi selesai.
-- `tests/run.php`: runner tes PHP kustom (54 tes).
+  - `AuditLog::catat()` — WAJIB untuk semua tulis/transaksi/ekspor dalam `Database::transaction()`; redaksi kunci sensitif (termasuk `credential_id`, `public_key`).
+  - `WaQueue::tambah()` — belum ada (dipindahkan ke Fase 7).
+  - Lainnya: `Auth`, `AuthService`, `PasskeyService`, `QrToken`, `LoginThrottle`, `Menu`, `KelompokService`, `KategoriUsiaService`, `PesertaService`, `AkunService`, `PengaturanService`, `FotoService`, `FotoRequestService`, `UploadGambar`, `UploadBerkas`, `CsvExport`, `NomorWa`, `QrCode`, `EventRutinService`, `EventBesarService`, `EventResponseService`, `EventRekapExportService`, `PresensiService`, `IzinService`, `PresensiTutupService`, `KasService`, `ShodaqohKasService`, `TabunganService`, `NotulensiService`, `NotulensiPdfService`, `ValidasiException`.
+- `app/Views/`: `layouts/{auth,app_sidebar,app_bottom_nav}`, `partials/{sidebar,bottom_nav,flash}`, halaman `auth/`, `dashboard/`, `peserta/`, `kelompok/`, `kategori_usia/`, `akun/`, `foto/`, `pengaturan/`, `event/`, `presensi/`, `izin/`, `kas/`, `shodaqoh/`, `tabungan/`, `notulensi/`, `log/`, `passkey/`, `profile/`, `errors/`.
+- `bin/`: `presensi-tutup.php` (cron 5 menit alpa otomatis), `backup.php` (cron harian dump `.sql.gz` retensi 14 file), `cleanup-login-attempts.php` (cron harian hapus > 30 hari).
+- `tests/`: `run.php` + `fase6_tests.php` (runner tes PHP kustom, 60 tes).
 
 ## Keputusan dan penyimpangan
 - `users.pin_hash` nullable (`20261216000025`); impor CSV peserta dilewati (konflik foto 3:4); pengaturan logo/QRIS tanpa hapus.
@@ -59,11 +60,11 @@ php vendor/bin/phinx seed:run -s KetuaSeeder -e development
 php -S 127.0.0.1:8000 -t public
 php tests/run.php
 ```
-- Hasil tes terakhir: **54 lulus, 0 gagal** (`kmm_test` via `TEST_DB_NAME`, transaksi + rollback).
+- Hasil tes terakhir: **60 lulus, 0 gagal** (`kmm_test` via `TEST_DB_NAME`, transaksi + rollback).
 
 ## Masalah diketahui dan utang teknis
-- **Audit graf kode (`graphify`):** seluruh endpoint tulis (`POST`) melewati `CsrfMiddleware`, `ReadOnlyPembinaMiddleware`, `auth`/`auth:user`, dan `can:<resource>,<ability>`; seluruh service penulis Fase 1–5 memanggil `AuditLog::catat()` di dalam `Database::transaction()` tanpa data rahasia.
-- Uji kamera langsung (`html5-qrcode`), Cropper.js 3:4, Form Builder dinamis, dan SweetAlert2 di browser belum terotomasi.
+- **Audit graf kode (`graphify`):** seluruh endpoint tulis (`POST`) melewati `CsrfMiddleware`, `ReadOnlyPembinaMiddleware`, `auth`/`auth:user`/`auth:peserta`/`guest`, dan `can:<resource>,<ability>` (kecuali `/passkey/*` yang memakai `auth` + validasi pemilik akun); seluruh 20 service penulis Fase 1–6 memanggil `AuditLog::catat()` di dalam `Database::transaction()` tanpa data rahasia.
+- Uji kamera langsung (`html5-qrcode`), WebAuthn browser nyata, Cropper.js 3:4, Form Builder dinamis, dan SweetAlert2 di browser belum terotomasi.
 - Modul WhatsApp (`WaQueue`, `WaGateway`, `WaTemplate`, `bin/wa-kirim.php`, `bin/wa-pengingat.php`) ditunda ke Fase 7.
 
 ## Fase berikutnya
