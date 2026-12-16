@@ -126,15 +126,6 @@ final class EventRekapExportService
 
     public static function sanitizeCell(string $value): string
     {
-        if ($value === '') {
-            return '';
-        }
-
-        $first = $value[0];
-        if (in_array($first, ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'" . $value;
-        }
-
-        return $value;
+        return CsvExport::sanitizeCell($value);
     }
 }

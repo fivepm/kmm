@@ -426,6 +426,7 @@ test('Migrasi: 24 tabel dan 25 migrasi tercatat sesuai skema', function (): void
         'kelompok',
         'login_attempts',
         'notulensi',
+        'notulensi_hadir',
         'notulensi_lampiran',
         'passkeys',
         'peserta',
@@ -449,7 +450,7 @@ test('Migrasi: 24 tabel dan 25 migrasi tercatat sesuai skema', function (): void
     $migrationFiles = glob(dirname(__DIR__) . '/db/migrations/*.php') ?: [];
     $applied = (int) pdo()->query('SELECT COUNT(*) FROM phinxlog')->fetchColumn();
     assertSame(count($migrationFiles), $applied, 'Jumlah migrasi terpasang harus sama dengan file migrasi');
-    assertSame(26, $applied);
+    assertSame(27, $applied);
 
     $kasCols = pdo()->query('SHOW COLUMNS FROM kas_transaksi')->fetchAll(PDO::FETCH_COLUMN);
     assertTrue(in_array('bentuk', $kasCols, true), 'kas_transaksi harus punya kolom bentuk');
@@ -709,7 +710,7 @@ test('Middleware role: setiap role hanya bisa mengakses endpoint yang diizinkan'
         // Peserta
         loginAsPeserta($peserta['id']);
         $allowedPeserta = [
-            '/beranda', '/event', '/izin', '/tabungan', '/shodaqoh', '/foto',
+            '/beranda', '/event', '/izin', '/tabungan', '/foto',
             '/pengaturan/situs', '/pengaturan/qris', '/profil', '/passkey',
         ];
         $allPesertaRoutes = array_unique(array_merge(
@@ -3104,6 +3105,375 @@ test('Fase 4: Form Google Form kondisional (hadir, qris, izin), radio, dan uploa
         @unlink($qrisAbs);
         @unlink($buktiImg);
         @unlink($suratImg);
+    });
+});
+
+// ============================================================================
+// Fase 5: Sekretariat (Notulensi & PDF) & Keuangan (Kas, Tabungan, Shodaqoh, Log)
+// ============================================================================
+
+test('Fase 5: Kas desa menghitung saldo per bentuk, mengabaikan soft delete, ekspor CSV aman, dan mencatat audit', function (): void {
+    withTransaction(function (): void {
+        $bendahara = createUserFixture('bendahara_desa');
+        loginAsUser($bendahara['id']);
+
+        $kasSvc = new \App\Services\KasService();
+        $req = new Request('POST', '/kas/tambah');
+
+        $id1 = $kasSvc->simpan([
+            'tanggal' => '2026-12-10',
+            'jenis' => 'masuk',
+            'bentuk' => 'cash',
+            'kategori' => 'Infaq',
+            'nominal' => '150000',
+            'keterangan' => '=SUM(A1:A2)',
+        ], null, Auth::principal(), $req);
+
+        $id2 = $kasSvc->simpan([
+            'tanggal' => '2026-12-11',
+            'jenis' => 'masuk',
+            'bentuk' => 'saldo',
+            'kategori' => 'Transfer',
+            'nominal' => '200000',
+            'keterangan' => '+cmd',
+        ], null, Auth::principal(), $req);
+
+        $id3 = $kasSvc->simpan([
+            'tanggal' => '2026-12-12',
+            'jenis' => 'keluar',
+            'bentuk' => 'cash',
+            'kategori' => 'Konsumsi',
+            'nominal' => '50000',
+            'keterangan' => 'Snack',
+        ], null, Auth::principal(), $req);
+
+        $desaId = seededDesaId();
+        $saldo = \App\Models\KasTransaksi::saldoRingkas($desaId);
+        assertSame(100000, $saldo['cash'], 'Saldo cash harus 150000 - 50000');
+        assertSame(200000, $saldo['saldo'], 'Saldo non-tunai harus 200000');
+        assertSame(300000, $saldo['total'], 'Total saldo harus 300000');
+
+        // Edit id1
+        $kasSvc->perbarui($id1, [
+            'tanggal' => '2026-12-10',
+            'jenis' => 'masuk',
+            'bentuk' => 'cash',
+            'kategori' => 'Infaq',
+            'nominal' => '180000',
+            'keterangan' => '=SUM(A1:A2)',
+        ], null, Auth::principal(), new Request('POST', '/kas/' . $id1 . '/edit'));
+
+        $saldo2 = \App\Models\KasTransaksi::saldoRingkas($desaId);
+        assertSame(130000, $saldo2['cash'], 'Saldo cash setelah edit harus 130000');
+
+        // Soft delete id3 -> pengeluaran 50000 diabaikan
+        $kasSvc->hapus($id3, Auth::principal(), new Request('POST', '/kas/' . $id3 . '/hapus'));
+        $saldo3 = \App\Models\KasTransaksi::saldoRingkas($desaId);
+        assertSame(180000, $saldo3['cash'], 'Baris terhapus tidak boleh dihitung ke saldo');
+
+        // Ekspor CSV aman dari CSV injection
+        $csv = $kasSvc->eksporCsv($desaId, ['periode' => 'semua'], Auth::principal(), new Request('GET', '/kas/ekspor'));
+        assertTrue(str_starts_with($csv, "\xEF\xBB\xBF"), 'CSV kas harus diawali UTF-8 BOM');
+        assertContains("'=SUM(A1:A2)", $csv, 'Sel berawalan = harus disanitasi');
+        assertContains("'+cmd", $csv, 'Sel berawalan + harus disanitasi');
+
+        $auditStmt = pdo()->prepare("SELECT COUNT(*) FROM audit_logs WHERE modul = 'kas' AND entitas_id IN (?, ?, ?)");
+        $auditStmt->execute([$id1, $id2, $id3]);
+        assertTrue((int) $auditStmt->fetchColumn() >= 5, 'Create, update, dan delete kas harus tercatat di audit_logs');
+    });
+});
+
+test('Fase 5: Shodaqoh kas pemetaan tunai/qris, konfirmasi atomik & idempoten, dan input langsung bendahara', function (): void {
+    withTransaction(function (): void {
+        $ketua = createUserFixture('ketua_desa');
+        $bendahara = createUserFixture('bendahara_desa');
+        $k1 = createKelompokFixture('Kelompok S1');
+        $p1 = createPesertaFixture($k1, $ketua['id']);
+        $desaId = seededDesaId();
+
+        $svc = new \App\Services\ShodaqohKasService();
+
+        // Peserta mengajukan 2 shodaqoh (tunai & qris) + 1 yang akan ditolak
+        loginAsPeserta($p1['id']);
+        $sTunai = $svc->ajukanPeserta(['nominal' => '50000', 'metode' => 'tunai'], Auth::principal(), new Request('POST', '/shodaqoh'));
+        $sQris = $svc->ajukanPeserta(['nominal' => '75000', 'metode' => 'qris'], Auth::principal(), new Request('POST', '/shodaqoh'));
+        $sTolak = $svc->ajukanPeserta(['nominal' => '10000', 'metode' => 'tunai'], Auth::principal(), new Request('POST', '/shodaqoh'));
+
+        // Bendahara mengonfirmasi tunai -> jadi cash; dan klik ganda (idempoten)
+        loginAsUser($bendahara['id']);
+        $res1 = $svc->prosesKonfirmasi($sTunai, 'dikonfirmasi', Auth::principal(), new Request('POST', '/shodaqoh/' . $sTunai . '/konfirmasi'));
+        $res2 = $svc->prosesKonfirmasi($sTunai, 'dikonfirmasi', Auth::principal(), new Request('POST', '/shodaqoh/' . $sTunai . '/konfirmasi'));
+        assertSame('dikonfirmasi', $res1);
+        assertSame('sudah_dikonfirmasi', $res2, 'Konfirmasi ganda harus idempoten');
+
+        $cntStmt = pdo()->prepare('SELECT COUNT(*) FROM kas_transaksi WHERE shodaqoh_kas_id = ?');
+        $cntStmt->execute([$sTunai]);
+        assertSame(1, (int) $cntStmt->fetchColumn(), 'Konfirmasi ganda hanya boleh membuat 1 baris kas_transaksi');
+
+        // Konfirmasi QRIS -> jadi saldo
+        $svc->prosesKonfirmasi($sQris, 'dikonfirmasi', Auth::principal(), new Request('POST', '/shodaqoh/' . $sQris . '/konfirmasi'));
+
+        // Tolak -> tidak membuat kas_transaksi
+        $svc->prosesKonfirmasi($sTolak, 'ditolak', Auth::principal(), new Request('POST', '/shodaqoh/' . $sTolak . '/tolak'));
+        $cntStmt->execute([$sTolak]);
+        assertSame(0, (int) $cntStmt->fetchColumn(), 'Penolakan tidak boleh membuat kas_transaksi');
+
+        // Input langsung bendahara -> otomatis dikonfirmasi + dibuat_oleh terisi + kas_transaksi
+        $sLangsung = $svc->inputLangsungBendahara([
+            'peserta_id' => $p1['id'],
+            'nominal' => '100000',
+            'metode' => 'qris',
+        ], Auth::principal(), new Request('POST', '/shodaqoh'));
+
+        $rowLangsung = \App\Models\ShodaqohKas::findById($sLangsung);
+        assertSame('dikonfirmasi', $rowLangsung['status_konfirmasi'] ?? null);
+        assertSame($bendahara['id'], (int) ($rowLangsung['dibuat_oleh'] ?? 0));
+
+        $saldoKas = \App\Models\KasTransaksi::saldoRingkas($desaId);
+        assertSame(50000, $saldoKas['cash'], 'Shodaqoh tunai harus masuk ke cash');
+        assertSame(175000, $saldoKas['saldo'], 'Shodaqoh QRIS (75000 + 100000) harus masuk ke saldo');
+    });
+});
+
+test('Fase 5: Tabungan peserta saldo tidak pernah negatif (tarik, edit, hapus setoran) & pencarian minimal', function (): void {
+    withTransaction(function (): void {
+        $ketua = createUserFixture('ketua_desa');
+        $bendahara = createUserFixture('bendahara_desa');
+        $k1 = createKelompokFixture('Kelompok T1');
+        $p1 = createPesertaFixture($k1, $ketua['id']);
+
+        loginAsUser($bendahara['id']);
+        $svc = new \App\Services\TabunganService();
+
+        $setor1 = $svc->catat([
+            'peserta_id' => $p1['id'],
+            'tanggal' => '2026-12-10',
+            'jenis' => 'setor',
+            'nominal' => '100000',
+            'keterangan' => 'Setoran awal',
+        ], Auth::principal(), new Request('POST', '/tabungan'));
+
+        $tarik1 = $svc->catat([
+            'peserta_id' => $p1['id'],
+            'tanggal' => '2026-12-11',
+            'jenis' => 'tarik',
+            'nominal' => '60000',
+            'keterangan' => 'Tarik sebagian',
+        ], Auth::principal(), new Request('POST', '/tabungan'));
+
+        assertSame(40000, \App\Models\TabunganTransaksi::saldoPeserta($p1['id']));
+
+        // Tarik melebihi saldo (50000 > 40000) harus ditolak
+        assertThrows(ValidasiException::class, function () use ($svc, $p1): void {
+            $svc->catat([
+                'peserta_id' => $p1['id'],
+                'tanggal' => '2026-12-12',
+                'jenis' => 'tarik',
+                'nominal' => '50000',
+            ], Auth::principal(), new Request('POST', '/tabungan'));
+        }, 'Penarikan melebihi saldo harus ditolak');
+
+        // Edit setoran awal dari 100000 menjadi 50000 (saldo jadi -10000) harus ditolak
+        assertThrows(ValidasiException::class, function () use ($svc, $setor1): void {
+            $svc->perbarui($setor1, [
+                'tanggal' => '2026-12-10',
+                'jenis' => 'setor',
+                'nominal' => '50000',
+            ], Auth::principal(), new Request('POST', '/tabungan/' . $setor1 . '/edit'));
+        }, 'Edit setoran yang menyebabkan saldo negatif harus ditolak');
+
+        // Soft delete setoran awal (saldo jadi -60000) harus ditolak
+        assertThrows(ValidasiException::class, function () use ($svc, $setor1): void {
+            $svc->hapus($setor1, Auth::principal(), new Request('POST', '/tabungan/' . $setor1 . '/hapus'));
+        }, 'Hapus setoran yang menyebabkan saldo negatif harus ditolak');
+
+        // Soft delete penarikan -> saldo kembali 100000, lalu hapus setoran -> saldo 0
+        $svc->hapus($tarik1, Auth::principal(), new Request('POST', '/tabungan/' . $tarik1 . '/hapus'));
+        assertSame(100000, \App\Models\TabunganTransaksi::saldoPeserta($p1['id']));
+        $svc->hapus($setor1, Auth::principal(), new Request('POST', '/tabungan/' . $setor1 . '/hapus'));
+        assertSame(0, \App\Models\TabunganTransaksi::saldoPeserta($p1['id']));
+
+        // Pencarian peserta minimal hanya mengembalikan id, nama, kelompok_nama, saldo
+        $hasilCari = \App\Models\TabunganTransaksi::cariPesertaMinimal(seededDesaId(), '', 10);
+        assertTrue(count($hasilCari) >= 1);
+        $sample = $hasilCari[0];
+        assertFalse(array_key_exists('nomor_wa', $sample), 'Pencarian tabungan tidak boleh memuat nomor_wa');
+        assertFalse(array_key_exists('foto_path', $sample), 'Pencarian tabungan tidak boleh memuat foto_path');
+    });
+});
+
+test('Fase 5: Notulensi CRUD, daftar hadir, upload lampiran valid/invalid, dan ekspor PDF Dompdf', function (): void {
+    withTransaction(function (): void {
+        $sekretaris = createUserFixture('sekretaris_desa');
+        loginAsUser($sekretaris['id']);
+
+        $svc = new \App\Services\NotulensiService();
+        $pdfSvc = new \App\Services\NotulensiPdfService();
+
+        $tmpTxt = sys_get_temp_dir() . '/notulensi_test_' . bin2hex(random_bytes(4)) . '.txt';
+        file_put_contents($tmpTxt, "Lampiran teks notulensi\n");
+
+        $nid = $svc->simpan([
+            'judul' => 'Musyawarah Bulanan Desember',
+            'tanggal' => '2026-12-15',
+            'tempat' => 'Masjid Agung',
+            'peserta_rapat' => 'Pengurus KMM Desa',
+            'agenda' => 'Evaluasi kegiatan',
+            'hasil' => 'Disepakati jadwal baru',
+            'hadir_nama' => ['Ahmad', 'Budi'],
+            'hadir_jabatan' => ['Ketua Desa', 'Sekretaris'],
+            'hadir_status' => ['hadir', 'hadir'],
+            'hadir_keterangan' => ['', ''],
+        ], [[
+            'name' => 'catatan.txt',
+            'type' => 'text/plain',
+            'tmp_name' => $tmpTxt,
+            'error' => UPLOAD_ERR_OK,
+            'size' => filesize($tmpTxt),
+        ]], Auth::principal(), new Request('POST', '/notulensi/tambah'));
+
+        $hadir = \App\Models\Notulensi::daftarHadir($nid);
+        assertSame(2, count($hadir), 'Daftar hadir musyawarah harus tersimpan');
+        $lampiran = \App\Models\NotulensiLampiran::findByNotulensiId($nid);
+        assertSame(1, count($lampiran), 'Lampiran notulensi harus tersimpan');
+
+        // Ekspor PDF menghasilkan header %PDF-
+        $pdf = $pdfSvc->buatPdf($nid, Auth::principal(), new Request('GET', '/notulensi/' . $nid . '/pdf'));
+        assertTrue(str_starts_with($pdf, '%PDF-'), 'Ekspor PDF harus menghasilkan berkas PDF valid');
+
+        // Upload file tidak valid (.php / application/x-php atau HTML) harus ditolak
+        $tmpPhp = sys_get_temp_dir() . '/bad_' . bin2hex(random_bytes(4)) . '.php';
+        file_put_contents($tmpPhp, "<?php echo 1;\n");
+        assertThrows(ValidasiException::class, function () use ($svc, $nid, $tmpPhp): void {
+            $svc->perbarui($nid, [
+                'judul' => 'Musyawarah Bulanan Desember',
+                'tanggal' => '2026-12-15',
+            ], [[
+                'name' => 'shell.php',
+                'type' => 'application/x-php',
+                'tmp_name' => $tmpPhp,
+                'error' => UPLOAD_ERR_OK,
+                'size' => filesize($tmpPhp),
+            ]], Auth::principal(), new Request('POST', '/notulensi/' . $nid . '/edit'));
+        }, 'Upload berkas PHP harus ditolak');
+
+        foreach ($lampiran as $lamp) {
+            \App\Services\UploadBerkas::hapus((string) $lamp['path']);
+        }
+        @unlink($tmpTxt);
+        @unlink($tmpPhp);
+    });
+});
+
+test('Fase 5: Hak akses 403 per role, read-only ketua desa/pembina, dan penegakan endpoint log', function (): void {
+    withTransaction(function (): void {
+        $ketua = createUserFixture('ketua_desa');
+        $pembina = createUserFixture('pembina_desa');
+        $sekretaris = createUserFixture('sekretaris_desa');
+        $bendahara = createUserFixture('bendahara_desa');
+        $handle = static fn (string $m, string $p, array $body = [], array $query = []): Response =>
+            app()->handle(Request::create($m, $p, $m === 'GET' ? $query : $body, ['Accept' => 'text/html']));
+
+        // Pembina 403 pada semua modul Fase 5
+        loginAsUser($pembina['id']);
+        foreach (['/kas', '/tabungan', '/shodaqoh', '/notulensi', '/log'] as $path) {
+            assertSame(403, $handle('GET', $path)->status(), "Pembina harus 403 pada {$path}");
+        }
+
+        // Sekretaris 403 pada keuangan, peserta, dan log; 200 pada notulensi
+        loginAsUser($sekretaris['id']);
+        foreach (['/kas', '/tabungan', '/shodaqoh', '/peserta', '/log'] as $path) {
+            assertSame(403, $handle('GET', $path)->status(), "Sekretaris harus 403 pada {$path}");
+        }
+        assertSame(200, $handle('GET', '/notulensi')->status(), 'Sekretaris harus 200 pada /notulensi');
+
+        // Bendahara 403 pada notulensi, peserta, dan log; 200 pada keuangan
+        loginAsUser($bendahara['id']);
+        foreach (['/notulensi', '/peserta', '/log'] as $path) {
+            assertSame(403, $handle('GET', $path)->status(), "Bendahara harus 403 pada {$path}");
+        }
+        foreach (['/kas', '/tabungan', '/shodaqoh'] as $path) {
+            assertSame(200, $handle('GET', $path)->status(), "Bendahara harus 200 pada {$path}");
+        }
+
+        // Ketua desa 200 pada semua read Fase 5 termasuk /log, tapi 403 pada POST ubah/hapus
+        loginAsUser($ketua['id']);
+        foreach (['/kas', '/tabungan', '/shodaqoh', '/notulensi', '/log'] as $path) {
+            assertSame(200, $handle('GET', $path)->status(), "Ketua desa harus 200 pada {$path}");
+        }
+        assertSame(403, $handle('POST', '/kas/tambah', ['_csrf' => \App\Core\Csrf::token()])->status());
+        assertSame(403, $handle('POST', '/tabungan', ['_csrf' => \App\Core\Csrf::token()])->status());
+        assertSame(403, $handle('POST', '/shodaqoh', ['_csrf' => \App\Core\Csrf::token()])->status());
+        assertSame(403, $handle('POST', '/notulensi/tambah', ['_csrf' => \App\Core\Csrf::token()])->status());
+
+        // Tidak ada endpoint ubah/hapus log (404)
+        assertSame(404, $handle('POST', '/log/1/hapus', ['_csrf' => \App\Core\Csrf::token()])->status());
+    });
+});
+
+test('Fase 5: Uji IDOR peserta pada tabungan & shodaqoh, serta perlindungan lampiran privat', function (): void {
+    withTransaction(function (): void {
+        $ketua = createUserFixture('ketua_desa');
+        $k1 = createKelompokFixture('Kelompok IDOR');
+        $p1 = createPesertaFixture($k1, $ketua['id']);
+        $p2 = createPesertaFixture($k1, $ketua['id']);
+        $handle = static fn (string $m, string $p): Response =>
+            app()->handle(Request::create($m, $p, [], ['Accept' => 'text/html']));
+
+        loginAsPeserta($p1['id']);
+        assertSame(200, $handle('GET', '/tabungan')->status(), 'Peserta harus bisa melihat tabungan sendiri');
+        assertSame(403, $handle('GET', '/shodaqoh')->status(), 'Peserta tidak punya akses ke shodaqoh kas');
+        assertSame(403, app()->handle(Request::create('POST', '/shodaqoh', ['_csrf' => \App\Core\Csrf::token()], ['Accept' => 'text/html']))->status(), 'Peserta ditolak 403 saat POST /shodaqoh');
+
+        // IDOR: peserta 1 mencoba mengakses riwayat peserta 2 atau endpoint pencarian bendahara
+        assertSame(403, $handle('GET', '/tabungan/peserta/' . $p2['id'])->status(), 'Peserta 1 tidak boleh mengakses tabungan peserta 2');
+        assertSame(403, $handle('GET', '/tabungan/cari-peserta')->status(), 'Peserta tidak boleh mengakses pencarian tabungan');
+        assertSame(403, $handle('GET', '/shodaqoh/cari-peserta')->status(), 'Peserta tidak boleh mengakses pencarian shodaqoh');
+        assertSame(403, $handle('GET', '/notulensi/1/lampiran/1')->status(), 'Peserta tidak boleh mengakses lampiran notulensi');
+        assertSame(403, $handle('GET', '/kas/1/bukti')->status(), 'Peserta tidak boleh mengakses bukti kas');
+    });
+});
+
+test('Fase 5: Halaman log aktivitas ketua desa dan bebas dari kebocoran PIN/token', function (): void {
+    withTransaction(function (): void {
+        $ketua = createUserFixture('ketua_desa');
+        loginAsUser($ketua['id']);
+
+        $res = app()->handle(Request::create('GET', '/log', ['modul' => 'auth'], ['Accept' => 'text/html']));
+        assertSame(200, $res->status());
+        assertContains('Log Aktivitas', $res->body());
+
+        $badStmt = pdo()->query(
+            "SELECT COUNT(*) FROM audit_logs
+             WHERE (data_lama IS NOT NULL AND (data_lama LIKE '%\$2y\$%' OR data_lama LIKE '%qr_token_hash\":\"%' AND data_lama NOT LIKE '%[redacted]%'))
+                OR (data_baru IS NOT NULL AND (data_baru LIKE '%\$2y\$%' OR data_baru LIKE '%qr_token_hash\":\"%' AND data_baru NOT LIKE '%[redacted]%'))"
+        );
+        assertSame(0, (int) $badStmt->fetchColumn(), 'Audit log tidak boleh menyimpan hash PIN atau token QR');
+    });
+});
+
+test('Profil peserta: tombol Tampilkan QR dan gambar QR presensi tersedia setelah login QR', function (): void {
+    withTransaction(function (): void {
+        $ketua = createUserFixture('ketua_desa');
+        $k1 = createKelompokFixture('Kelompok QR');
+        $p1 = createPesertaFixture($k1, $ketua['id']);
+
+        $authSvc = new \App\Services\AuthService();
+        $loginRes = $authSvc->submitQr($p1['token'], new Request('POST', '/auth/qr'));
+        assertTrue((bool) ($loginRes['ok'] ?? false), 'Login QR peserta harus berhasil');
+
+        $profilRes = app()->handle(Request::create('GET', '/profil', [], ['Accept' => 'text/html']));
+        assertSame(200, $profilRes->status());
+        assertContains('Tampilkan QR', $profilRes->body(), 'Halaman profil peserta harus menyediakan tombol Tampilkan QR');
+
+        $qrRes = app()->handle(Request::create('GET', '/profil/qr', [], ['Accept' => 'image/png']));
+        assertSame(200, $qrRes->status());
+        assertTrue(str_starts_with($qrRes->body(), "\x89PNG"), 'Endpoint /profil/qr harus mengembalikan gambar PNG valid');
+
+        // Non-peserta ditolak 403 pada /profil/qr
+        loginAsUser($ketua['id']);
+        $nonPesertaQr = app()->handle(Request::create('GET', '/profil/qr', [], ['Accept' => 'text/html']));
+        assertSame(403, $nonPesertaQr->status());
     });
 });
 

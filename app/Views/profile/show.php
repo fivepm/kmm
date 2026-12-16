@@ -65,11 +65,54 @@ $home = $isPeserta ? '/beranda' : '/dashboard';
                 <div class="min-w-0 flex-1">
                     <h2 id="qr-profile-title" class="font-heading text-lg font-semibold">QR Pribadi</h2>
                     <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                        QR pribadi digunakan untuk login dan presensi. QR hanya ditampilkan saat pengurus membuatkannya, karena sistem menyimpan hash untuk keamanan. Jangan bagikan QR Anda kepada orang lain.
+                        Gunakan QR pribadi untuk presensi jika kartu fisik tertinggal. Jangan bagikan QR Anda kepada orang lain.
                     </p>
+
+                    <?php if (!empty($qrTersedia)): ?>
+                        <button type="button" id="btn-toggle-qr" class="btn-primary mt-4" aria-expanded="false" aria-controls="qr-peserta-panel">
+                            <?= icon_svg('qr-code', 'h-4 w-4') ?>
+                            <span>Tampilkan QR</span>
+                        </button>
+
+                        <div id="qr-peserta-panel" class="mt-4 hidden rounded-2xl border border-border bg-white p-5 text-center shadow-sm">
+                            <img id="qr-peserta-img" data-src="/profil/qr" src="" alt="QR Code Presensi <?= e($nama) ?>" class="mx-auto h-56 w-56 rounded-lg" width="224" height="224">
+                            <p class="mt-3 text-sm font-semibold text-slate-900"><?= e($nama) ?></p>
+                            <?php if (!empty($principal['kelompok_nama'])): ?>
+                                <p class="text-xs text-slate-600"><?= e((string) $principal['kelompok_nama']) ?></p>
+                            <?php endif; ?>
+                            <p class="mt-2 text-xs text-slate-500">Tunjukkan QR ini ke petugas presensi untuk dipindai.</p>
+                        </div>
+                    <?php else: ?>
+                        <p class="mt-3 text-xs text-[var(--color-muted-foreground)]">
+                            QR belum dimuat pada sesi ini. Silakan login ulang dengan memindai kartu QR Anda atau hubungi pengurus bila kartu hilang.
+                        </p>
+                    <?php endif; ?>
                 </div>
             </div>
         </section>
+
+        <?php if (!empty($qrTersedia)): ?>
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var btn = document.getElementById('btn-toggle-qr');
+            var panel = document.getElementById('qr-peserta-panel');
+            var img = document.getElementById('qr-peserta-img');
+            if (!btn || !panel || !img) return;
+            var label = btn.querySelector('span');
+            btn.addEventListener('click', function () {
+                var hidden = panel.classList.contains('hidden');
+                if (hidden && !img.getAttribute('src')) {
+                    img.setAttribute('src', img.getAttribute('data-src') || '/profil/qr');
+                }
+                panel.classList.toggle('hidden', !hidden);
+                btn.setAttribute('aria-expanded', hidden ? 'true' : 'false');
+                if (label) {
+                    label.textContent = hidden ? 'Sembunyikan QR' : 'Tampilkan QR';
+                }
+            });
+        });
+        </script>
+        <?php endif; ?>
 
         <section class="card" aria-labelledby="foto-profile-title">
             <div class="flex items-start gap-4">

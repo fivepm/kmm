@@ -65,6 +65,7 @@ final class AuthService
             });
 
             Auth::start($principal);
+            \App\Core\Session::put('peserta_qr_raw', $rawToken);
 
             return [
                 'ok' => true,

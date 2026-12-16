@@ -196,7 +196,7 @@ return [
             'kategori_usia' => 'R own',
             'izin' => 'CR own',
             'event_responses' => 'CUR own',
-            'shodaqoh_kas' => 'CR own',
+            'shodaqoh_kas' => '-',
             'kas_desa' => '-',
             'tabungan' => 'R own',
             'wa' => '-',

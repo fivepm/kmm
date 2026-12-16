@@ -14,13 +14,18 @@ use App\Controllers\FotoController;
 use App\Controllers\FotoRequestController;
 use App\Controllers\HomeController;
 use App\Controllers\IzinController;
+use App\Controllers\KasController;
 use App\Controllers\KategoriUsiaController;
 use App\Controllers\KelompokController;
+use App\Controllers\LogAktivitasController;
+use App\Controllers\NotulensiController;
 use App\Controllers\PengaturanController;
 use App\Controllers\PesertaController;
 use App\Controllers\PlaceholderController;
 use App\Controllers\PresensiController;
 use App\Controllers\ProfilController;
+use App\Controllers\ShodaqohKasController;
+use App\Controllers\TabunganController;
 use App\Core\Router;
 
 return static function (Router $router): void {
@@ -137,17 +142,46 @@ return static function (Router $router): void {
     $router->post('/event/besar/{id}/shodaqoh/{responseId}/konfirmasi', [EventBesarController::class, 'konfirmasiShodaqoh'], ['auth:user', 'can:event_responses,U']);
     $router->post('/event/besar/{id}/shodaqoh/{responseId}/tolak', [EventBesarController::class, 'tolakShodaqoh'], ['auth:user', 'can:event_responses,U']);
 
-    $router->get('/notulensi', [PlaceholderController::class, 'show'], ['auth:user', 'can:notulensi,R']);
+    // Fase 5: Notulensi Musyawarah, Keuangan & Log Aktivitas
+    $router->get('/notulensi', [NotulensiController::class, 'index'], ['auth:user', 'can:notulensi,R']);
+    $router->get('/notulensi/tambah', [NotulensiController::class, 'formTambah'], ['auth:user', 'can:notulensi,C']);
+    $router->post('/notulensi/tambah', [NotulensiController::class, 'simpan'], ['auth:user', 'can:notulensi,C']);
+    $router->get('/notulensi/{id}', [NotulensiController::class, 'detail'], ['auth:user', 'can:notulensi,R']);
+    $router->get('/notulensi/{id}/edit', [NotulensiController::class, 'formEdit'], ['auth:user', 'can:notulensi,U']);
+    $router->post('/notulensi/{id}/edit', [NotulensiController::class, 'perbarui'], ['auth:user', 'can:notulensi,U']);
+    $router->post('/notulensi/{id}/hapus', [NotulensiController::class, 'hapus'], ['auth:user', 'can:notulensi,D']);
+    $router->get('/notulensi/{id}/pdf', [NotulensiController::class, 'eksporPdf'], ['auth:user', 'can:notulensi,R']);
+    $router->get('/notulensi/{id}/lampiran/{lampiranId}', [NotulensiController::class, 'unduhLampiran'], ['auth:user', 'can:notulensi,R']);
+    $router->post('/notulensi/{id}/lampiran/{lampiranId}/hapus', [NotulensiController::class, 'hapusLampiran'], ['auth:user', 'can:notulensi,U']);
 
-    $router->get('/kas', [PlaceholderController::class, 'show'], ['auth:user', 'can:kas_desa,R']);
-    $router->get('/tabungan', [PlaceholderController::class, 'show'], ['auth', 'can:tabungan,R']);
-    $router->get('/shodaqoh', [PlaceholderController::class, 'show'], ['auth', 'can:shodaqoh_kas,R']);
+    $router->get('/kas', [KasController::class, 'index'], ['auth:user', 'can:kas_desa,R']);
+    $router->get('/kas/ekspor', [KasController::class, 'eksporCsv'], ['auth:user', 'can:kas_desa,R']);
+    $router->get('/kas/tambah', [KasController::class, 'formTambah'], ['auth:user', 'can:kas_desa,C']);
+    $router->post('/kas/tambah', [KasController::class, 'simpan'], ['auth:user', 'can:kas_desa,C']);
+    $router->get('/kas/{id}/edit', [KasController::class, 'formEdit'], ['auth:user', 'can:kas_desa,U']);
+    $router->post('/kas/{id}/edit', [KasController::class, 'perbarui'], ['auth:user', 'can:kas_desa,U']);
+    $router->post('/kas/{id}/hapus', [KasController::class, 'hapus'], ['auth:user', 'can:kas_desa,D']);
+    $router->get('/kas/{id}/bukti', [KasController::class, 'bukti'], ['auth:user', 'can:kas_desa,R']);
+
+    $router->get('/tabungan', [TabunganController::class, 'index'], ['auth', 'can:tabungan,R']);
+    $router->get('/tabungan/cari-peserta', [TabunganController::class, 'cariPeserta'], ['auth:user', 'can:tabungan,R']);
+    $router->get('/tabungan/peserta/{pesertaId}', [TabunganController::class, 'riwayat'], ['auth', 'can:tabungan,R']);
+    $router->post('/tabungan', [TabunganController::class, 'simpan'], ['auth:user', 'can:tabungan,C']);
+    $router->post('/tabungan/{id}/edit', [TabunganController::class, 'perbarui'], ['auth:user', 'can:tabungan,U']);
+    $router->post('/tabungan/{id}/hapus', [TabunganController::class, 'hapus'], ['auth:user', 'can:tabungan,D']);
+
+    $router->get('/shodaqoh', [ShodaqohKasController::class, 'index'], ['auth:user', 'can:shodaqoh_kas,R']);
+    $router->get('/shodaqoh/cari-peserta', [ShodaqohKasController::class, 'cariPeserta'], ['auth:user', 'can:shodaqoh_kas,C']);
+    $router->post('/shodaqoh', [ShodaqohKasController::class, 'simpan'], ['auth:user', 'can:shodaqoh_kas,C']);
+    $router->post('/shodaqoh/{id}/konfirmasi', [ShodaqohKasController::class, 'konfirmasi'], ['auth:user', 'can:shodaqoh_kas,U']);
+    $router->post('/shodaqoh/{id}/tolak', [ShodaqohKasController::class, 'tolak'], ['auth:user', 'can:shodaqoh_kas,U']);
 
     $router->get('/wa/template', [PlaceholderController::class, 'show'], ['auth:user', 'can:wa,R']);
     $router->get('/wa/riwayat', [PlaceholderController::class, 'show'], ['auth:user', 'can:wa,R']);
     $router->get('/wa/pengaturan', [PlaceholderController::class, 'show'], ['auth:user', 'can:wa,R']);
-    $router->get('/log', [PlaceholderController::class, 'show'], ['auth:user', 'can:log_aktivitas,R']);
+    $router->get('/log', [LogAktivitasController::class, 'index'], ['auth:user', 'can:log_aktivitas,R']);
 
     $router->get('/profil', [ProfilController::class, 'show'], ['auth']);
+    $router->get('/profil/qr', [ProfilController::class, 'qrImage'], ['auth:peserta']);
     $router->get('/passkey', [PlaceholderController::class, 'show'], ['auth']);
 };

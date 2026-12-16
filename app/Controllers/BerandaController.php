@@ -24,7 +24,7 @@ final class BerandaController extends BaseController
         $routes = [
             ['route' => '/event', 'label' => 'Event', 'icon' => 'calendar', 'desc' => 'Jadwal pengajian dan event besar'],
             ['route' => '/izin', 'label' => 'Izin', 'icon' => 'file-text', 'desc' => 'Ajukan izin ketidakhadiran'],
-            ['route' => '/tabungan', 'label' => 'Tabungan', 'icon' => 'piggy-bank', 'desc' => 'Riwayat tabungan Anda'],
+            ['route' => '/tabungan', 'label' => 'Tabungan', 'icon' => 'piggy-bank', 'desc' => 'Saldo dan riwayat tabungan Anda'],
             ['route' => '/profil', 'label' => 'Profil/QR', 'icon' => 'qr-code', 'desc' => 'Data pribadi dan QR pribadi'],
         ];
 
