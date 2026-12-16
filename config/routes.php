@@ -37,6 +37,8 @@ return static function (Router $router): void {
     $router->post('/auth/pin', [AuthController::class, 'pin'], ['guest']);
     $router->post('/auth/pin-baru', [AuthController::class, 'buatPin'], ['guest']);
     $router->get('/auth/pin', [AuthController::class, 'showPin'], ['guest']);
+    $router->post('/auth/passkey/options', [AuthController::class, 'passkeyOptions'], ['guest']);
+    $router->post('/auth/passkey/verify', [AuthController::class, 'passkeyVerify'], ['guest']);
     $router->post('/auth/logout', [AuthController::class, 'logout'], ['auth'], ['allow_pembina_write' => true]);
 
     $router->get('/dashboard', [DashboardController::class, 'index'], ['auth:user']);

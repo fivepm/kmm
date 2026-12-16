@@ -494,4 +494,103 @@
       });
     });
   }
+
+  var btnPasskeyLogin = document.getElementById('btn-passkey-login');
+  if (btnPasskeyLogin) {
+    function base64UrlToBuffer(b64url) {
+      var b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4 !== 0) {
+        b64 += '=';
+      }
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function bufferToBase64Url(buf) {
+      var bytes = new Uint8Array(buf);
+      var bin = '';
+      for (var i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    btnPasskeyLogin.addEventListener('click', async function () {
+      if (!window.PublicKeyCredential || !navigator.credentials) {
+        fireAlert({ icon: 'error', title: 'Tidak Didukung', text: 'Browser atau perangkat Anda tidak mendukung Passkey (WebAuthn).' });
+        return;
+      }
+
+      await stopCamera();
+      btnPasskeyLogin.disabled = true;
+      setScanStatus('Menyiapkan autentikasi passkey...');
+
+      try {
+        var optRes = await fetch('/auth/passkey/options', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfToken,
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({})
+        });
+        var optData = await optRes.json();
+        if (!optRes.ok || !optData.ok || !optData.options || !optData.options.publicKey) {
+          throw new Error(optData.message || 'Gagal memulai login passkey.');
+        }
+
+        var publicKey = optData.options.publicKey;
+        publicKey.challenge = base64UrlToBuffer(publicKey.challenge);
+        if (Array.isArray(publicKey.allowCredentials)) {
+          publicKey.allowCredentials = publicKey.allowCredentials.map(function (c) {
+            if (typeof c.id === 'string') {
+              c.id = base64UrlToBuffer(c.id);
+            }
+            return c;
+          });
+        }
+
+        setScanStatus('Selesaikan verifikasi biometrik/kunci keamanan perangkat Anda...');
+        var assertion = await navigator.credentials.get({ publicKey: publicKey });
+        if (!assertion || !assertion.response) {
+          throw new Error('Autentikasi passkey dibatalkan.');
+        }
+
+        var verifyRes = await fetch('/auth/passkey/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfToken,
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            id: bufferToBase64Url(assertion.rawId),
+            clientDataJSON: bufferToBase64Url(assertion.response.clientDataJSON),
+            authenticatorData: bufferToBase64Url(assertion.response.authenticatorData),
+            signature: bufferToBase64Url(assertion.response.signature)
+          })
+        });
+        var verifyData = await verifyRes.json();
+        if (!verifyRes.ok || !verifyData.ok) {
+          throw new Error(verifyData.message || 'Login passkey gagal.');
+        }
+
+        showLoginSuccess(verifyData.redirect || '/dashboard', verifyData.message || 'Login passkey berhasil.');
+      } catch (err) {
+        var msg = err && err.message ? err.message : 'Login passkey gagal.';
+        if (err && err.name === 'NotAllowedError') {
+          msg = 'Autentikasi passkey dibatalkan atau waktu habis.';
+        }
+        setScanStatus(msg);
+        fireAlert({ icon: 'error', title: 'Gagal Masuk', text: msg });
+      } finally {
+        btnPasskeyLogin.disabled = false;
+      }
+    });
+  }
 })();

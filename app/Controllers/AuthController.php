@@ -9,6 +9,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\View;
 use App\Services\AuthService;
+use App\Services\PasskeyService;
 
 final class AuthController extends BaseController
 {
@@ -132,6 +133,46 @@ final class AuthController extends BaseController
         Flash::success('Anda telah keluar.');
 
         return Response::redirect('/login');
+    }
+
+    public function passkeyOptions(Request $request): Response
+    {
+        $result = (new PasskeyService())->mulaiLogin($request);
+        if ($result['ok']) {
+            return Response::json([
+                'status' => 'success',
+                'ok' => true,
+                'options' => $result['options'],
+            ]);
+        }
+
+        return Response::json([
+            'status' => 'error',
+            'ok' => false,
+            'code' => (string) $result['code'],
+            'message' => (string) $result['message'],
+        ], $this->errorStatus((string) $result['code']));
+    }
+
+    public function passkeyVerify(Request $request): Response
+    {
+        $result = (new PasskeyService())->selesaikanLogin($request->json(), $request);
+        if ($result['ok']) {
+            return Response::json([
+                'status' => 'success',
+                'ok' => true,
+                'code' => (string) $result['code'],
+                'message' => (string) $result['message'],
+                'redirect' => (string) $result['redirect'],
+            ]);
+        }
+
+        return Response::json([
+            'status' => 'error',
+            'ok' => false,
+            'code' => (string) $result['code'],
+            'message' => (string) $result['message'],
+        ], $this->errorStatus((string) $result['code']));
     }
 
     private function errorStatus(string $code): int

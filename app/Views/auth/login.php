@@ -46,6 +46,10 @@ declare(strict_types=1);
                 Unggah Gambar QR
                 <input type="file" id="qr-file" accept="image/*" class="sr-only">
             </label>
+            <button type="button" id="btn-passkey-login" class="btn-secondary w-full">
+                <?= icon_svg('key-round') ?>
+                Masuk dengan Passkey
+            </button>
         </div>
 
         <div class="callout">
