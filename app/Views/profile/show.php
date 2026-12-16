@@ -174,6 +174,19 @@ $home = $isPeserta ? '/beranda' : '/dashboard';
         </section>
     <?php endif; ?>
 
+    <section class="card" aria-labelledby="passkey-profile-title">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-4">
+                <span class="icon-tile"><?= icon_svg('key-round') ?></span>
+                <div>
+                    <h2 id="passkey-profile-title" class="font-heading text-lg font-semibold">Passkey (Biometrik)</h2>
+                    <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Kelola passkey perangkat untuk login cepat tanpa QR dan PIN.</p>
+                </div>
+            </div>
+            <a href="/passkey" class="btn-secondary shrink-0">Kelola Passkey</a>
+        </div>
+    </section>
+
     <section class="card" aria-labelledby="logout-title">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-start gap-4">

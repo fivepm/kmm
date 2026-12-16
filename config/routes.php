@@ -19,6 +19,7 @@ use App\Controllers\KategoriUsiaController;
 use App\Controllers\KelompokController;
 use App\Controllers\LogAktivitasController;
 use App\Controllers\NotulensiController;
+use App\Controllers\PasskeyController;
 use App\Controllers\PengaturanController;
 use App\Controllers\PesertaController;
 use App\Controllers\PlaceholderController;
@@ -183,5 +184,8 @@ return static function (Router $router): void {
 
     $router->get('/profil', [ProfilController::class, 'show'], ['auth']);
     $router->get('/profil/qr', [ProfilController::class, 'qrImage'], ['auth:peserta']);
-    $router->get('/passkey', [PlaceholderController::class, 'show'], ['auth']);
+    $router->get('/passkey', [PasskeyController::class, 'index'], ['auth']);
+    $router->post('/passkey/register/options', [PasskeyController::class, 'registerOptions'], ['auth']);
+    $router->post('/passkey/register/verify', [PasskeyController::class, 'registerVerify'], ['auth']);
+    $router->post('/passkey/{id}/hapus', [PasskeyController::class, 'destroy'], ['auth']);
 };
