@@ -36,6 +36,7 @@ use App\Models\KategoriUsia;
 use App\Models\Kelompok;
 use App\Models\LoginAttempt;
 use App\Models\Peserta;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Access;
 use App\Services\AccessDeniedException as AccessDenied;
@@ -44,6 +45,10 @@ use App\Services\AuditLog;
 use App\Services\Auth;
 use App\Services\FotoRequestService;
 use App\Services\FotoService;
+use App\Services\KategoriUsiaService;
+use App\Services\KelompokService;
+use App\Services\NomorWa;
+use App\Services\PengaturanService;
 use App\Services\PesertaService;
 use App\Services\Scope;
 use App\Services\UploadGambar;
@@ -1559,6 +1564,7 @@ test('Halaman data master tampil 200 saat berisi data', function (): void {
         $ketuaId = seededKetuaId();
         $kel = createKelompokFixture('Kelompok Render Uji');
         $peserta = createPesertaFixture($kel, $ketuaId);
+        $pesertaLain = createPesertaFixture($kel, $ketuaId);
         $akun = createUserFixture('ketua_kelompok', $kel);
         KategoriUsia::buat([
             'nama' => 'Kategori Render ' . random_int(1000, 9999),
@@ -1595,6 +1601,382 @@ test('Halaman data master tampil 200 saat berisi data', function (): void {
             assertNotContains('Fatal error', $response->body(), 'Halaman ' . $path . ' tidak boleh fatal');
         }
     });
+});
+
+test('Hak akses Fase 2: role tanpa izin ditolak 403 pada endpoint data master dan pengaturan', function (): void {
+    withTransaction(function (): void {
+        $kel = createKelompokFixture('Kelompok Hak Akses F2');
+        $ketuaId = seededKetuaId();
+        $peserta = createPesertaFixture($kel, $ketuaId);
+        $pesertaLain = createPesertaFixture($kel, $ketuaId);
+
+        $pembinaDesa = createUserFixture('pembina_desa');
+        $sekretaris = createUserFixture('sekretaris_desa');
+        $bendahara = createUserFixture('bendahara_desa');
+        $divAdmin = createUserFixture('divisi_administrasi');
+        $divPresensi = createUserFixture('divisi_presensi');
+        $ketuaKel = createUserFixture('ketua_kelompok', $kel);
+
+        $postDenied = static function (string $path) : void {
+            $req = Request::create('POST', $path, ['_csrf' => Csrf::token()], [], '10.80.0.1');
+            $res = app()->handle($req);
+            assertSame(403, $res->status(), 'POST ' . $path . ' harus ditolak 403');
+        };
+
+        $getDenied = static function (string $path) : void {
+            $res = getHtml($path);
+            assertSame(403, $res->status(), 'GET ' . $path . ' harus ditolak 403');
+        };
+
+        loginAsUser($pembinaDesa['id']);
+        foreach (['/kelompok', '/kategori-usia', '/peserta', '/akun', '/pengaturan/situs/nama'] as $path) {
+            $postDenied($path);
+        }
+        $getDenied('/akun');
+        $getDenied('/pengaturan/situs');
+
+        foreach ([$sekretaris['id'], $bendahara['id'], $divPresensi['id']] as $uid) {
+            loginAsUser($uid);
+            foreach (['/kelompok', '/kategori-usia', '/peserta', '/akun', '/pengaturan/situs'] as $path) {
+                $getDenied($path);
+            }
+            $postDenied('/peserta');
+            $postDenied('/akun');
+        }
+
+        loginAsUser($divAdmin['id']);
+        $getDenied('/kelompok/tambah');
+        $postDenied('/kelompok');
+        $getDenied('/kategori-usia/tambah');
+        $postDenied('/kategori-usia');
+        $getDenied('/akun');
+        $getDenied('/pengaturan/situs');
+
+        loginAsUser($ketuaKel['id']);
+        $getDenied('/kelompok/tambah');
+        $postDenied('/kelompok');
+        $getDenied('/kategori-usia/tambah');
+        $postDenied('/kategori-usia');
+        $getDenied('/akun');
+        $getDenied('/pengaturan/situs');
+        $postDenied('/foto/1/setujui');
+
+        loginAsPeserta($peserta['id']);
+        $getDenied('/kelompok');
+        $getDenied('/peserta');
+        $getDenied('/kategori-usia');
+        $getDenied('/akun');
+        $postDenied('/pengaturan/situs/nama');
+        $postDenied('/foto/1/setujui');
+        $getDenied('/peserta/' . $pesertaLain['id'] . '/foto');
+    });
+});
+
+test('AkunService: validasi cakupan role, proteksi ketua desa terakhir, reset PIN, regenerasi QR', function (): void {
+    withTransaction(function (): void {
+        $kel = createKelompokFixture('Kelompok Akun Service');
+        $ketuaId = seededKetuaId();
+        loginAsUser($ketuaId);
+        $principal = Auth::principal();
+        assertTrue(is_array($principal));
+        $service = new AkunService();
+        $req = Request::create('POST', '/akun', [], [], '10.81.0.1');
+
+        assertThrows(ValidasiException::class, fn () => $service->buat([
+            'nama' => 'Ketua Kelompok Tanpa Kelompok',
+            'role' => 'ketua_kelompok',
+        ], $principal, $req), 'Role kelompok wajib memiliki kelompok_id');
+
+        $bendahara = $service->buat([
+            'nama' => 'Bendahara Dengan Kelompok',
+            'role' => 'bendahara_desa',
+            'kelompok_id' => $kel,
+        ], $principal, $req);
+        $bendaharaRow = User::findById($bendahara['id']);
+        assertSame(null, $bendaharaRow['kelompok_id'], 'Role desa wajib memiliki kelompok_id NULL');
+
+        assertThrows(ValidasiException::class, fn () => $service->ubah($ketuaId, [
+            'nama' => 'Ketua',
+            'role' => 'sekretaris_desa',
+            'aktif' => 1,
+        ], $principal, $req), 'Tidak boleh mengubah peran akun sendiri');
+
+        assertThrows(ValidasiException::class, fn () => $service->aturAktif($ketuaId, false, $principal, $req), 'Tidak boleh menonaktifkan akun sendiri');
+
+        // Buat ketua desa kedua lalu pastikan proteksi ketua aktif terakhir bekerja
+        $ketua2 = $service->buat(['nama' => 'Ketua Dua', 'role' => 'ketua_desa'], $principal, $req);
+        $service->aturAktif($ketua2['id'], false, $principal, $req);
+
+        // Sekarang hanya $ketuaId yang aktif; login sebagai ketua2 lalu nonaktifkan ketuaId,
+        // kemudian pastikan ketua2 (ketua aktif terakhir) tidak bisa menonaktifkan dirinya.
+        $service->aturAktif($ketua2['id'], true, $principal, $req);
+        loginAsUser($ketua2['id']);
+        $principal2 = Auth::principal();
+        assertTrue(is_array($principal2));
+        $service->aturAktif($ketuaId, false, $principal2, $req);
+        assertThrows(ValidasiException::class, fn () => $service->ubah($ketua2['id'], [
+            'nama' => 'Ketua Dua',
+            'role' => 'ketua_desa',
+            'aktif' => 0,
+        ], $principal2, $req), 'Harus ada minimal satu Ketua KMM Desa yang aktif');
+        $service->aturAktif($ketuaId, true, $principal2, $req);
+
+        loginAsUser($ketuaId);
+        $akun = $service->buat([
+            'nama' => 'Ketua Kel Uji',
+            'role' => 'ketua_kelompok',
+            'kelompok_id' => $kel,
+        ], $principal, $req);
+        User::setPinHash($akun['id'], password_hash('123456', PASSWORD_DEFAULT));
+
+        $service->resetPin($akun['id'], $principal, $req);
+        $row = User::findById($akun['id']);
+        assertSame(null, $row['pin_hash'], 'Reset PIN harus mengosongkan pin_hash');
+
+        $qrBaru = $service->regenerasiQr($akun['id'], $principal, $req);
+        assertNotSame($akun['token'], $qrBaru['token']);
+        $rowSetelah = User::findById($akun['id']);
+        assertSame(2, (int) $rowSetelah['qr_version']);
+        assertSame(hash('sha256', $qrBaru['token']), (string) $rowSetelah['qr_token_hash']);
+
+        $auditStmt = pdo()->prepare("SELECT data_lama, data_baru FROM audit_logs WHERE modul = 'akun' AND entitas_id = ?");
+        $auditStmt->execute([$akun['id']]);
+        foreach ($auditStmt->fetchAll() as $logRow) {
+            $gabung = (string) $logRow['data_lama'] . (string) $logRow['data_baru'];
+            assertNotContains($akun['token'], $gabung);
+            assertNotContains($qrBaru['token'], $gabung);
+            assertNotContains('pin_hash', $gabung);
+            assertNotContains('qr_token_hash', $gabung);
+        }
+    });
+});
+
+test('Autentikasi: pembuatan PIN hanya bisa dilakukan sekali untuk akun tanpa PIN', function (): void {
+    withTransaction(function (): void {
+        $ketuaId = seededKetuaId();
+        loginAsUser($ketuaId);
+        $principal = Auth::principal();
+        assertTrue(is_array($principal));
+
+        $akun = (new AkunService())->buat(
+            ['nama' => 'Sekretaris Sekali PIN', 'role' => 'sekretaris_desa'],
+            $principal,
+            Request::create('POST', '/akun', [], [], '10.82.0.1')
+        );
+        resetSession();
+
+        $resQr = postJson('/auth/qr', ['token' => $akun['token']], '10.82.0.2', Csrf::token());
+        $jsonQr = decodeJson($resQr);
+        assertSame('buat_pin', $jsonQr['next']);
+
+        $resBuat = postJson('/auth/pin-baru', [
+            'pin' => '246810',
+            'pin_konfirmasi' => '246810',
+        ], '10.82.0.2', Csrf::token());
+        assertSame(200, $resBuat->status());
+
+        // Login ulang setelah PIN dibuat: harus diminta PIN, bukan buat_pin, dan pin-baru ditolak
+        resetSession();
+        $resQr2 = postJson('/auth/qr', ['token' => $akun['token']], '10.82.0.2', Csrf::token());
+        $jsonQr2 = decodeJson($resQr2);
+        assertSame('pin', $jsonQr2['next']);
+
+        $resBuatUlang = postJson('/auth/pin-baru', [
+            'pin' => '111111',
+            'pin_konfirmasi' => '111111',
+        ], '10.82.0.2', Csrf::token());
+        assertSame(422, $resBuatUlang->status());
+        $jsonUlang = decodeJson($resBuatUlang);
+        assertSame('pin_sudah_ada', $jsonUlang['code']);
+    });
+});
+
+test('KategoriUsiaService: validasi tumpang tindih, batas usia, dan deteksi celah', function (): void {
+    withTransaction(function (): void {
+        loginAsUser(seededKetuaId());
+        $principal = Auth::principal();
+        assertTrue(is_array($principal));
+        $service = new KategoriUsiaService();
+        $req = Request::create('POST', '/kategori-usia', [], [], '10.83.0.1');
+
+        assertThrows(ValidasiException::class, fn () => $service->buat([
+            'nama' => 'Terbalik',
+            'usia_min' => 15,
+            'usia_max' => 10,
+        ], $principal, $req));
+
+        $idA = $service->buat([
+            'nama' => 'Pra-Remaja Uji ' . random_int(100, 999),
+            'usia_min' => 10,
+            'usia_max' => 14,
+            'urutan' => 1,
+        ], $principal, $req);
+
+        assertThrows(ValidasiException::class, fn () => $service->buat([
+            'nama' => 'Tumpang Tindih ' . random_int(100, 999),
+            'usia_min' => 14,
+            'usia_max' => 18,
+            'urutan' => 2,
+        ], $principal, $req), 'Rentang tumpang tindih harus ditolak');
+
+        $celah = $service->celah();
+        assertTrue(count($celah) >= 2, 'Celah 0-9 dan 15-150 harus terdeteksi');
+        assertSame(0, $celah[0]['dari']);
+        assertSame(9, $celah[0]['sampai']);
+
+        $service->aturAktif($idA, false, $principal, $req);
+        $idB = $service->buat([
+            'nama' => 'Remaja Uji ' . random_int(100, 999),
+            'usia_min' => 12,
+            'usia_max' => 17,
+            'urutan' => 2,
+        ], $principal, $req);
+        assertTrue($idB > 0);
+
+        assertThrows(ValidasiException::class, fn () => $service->aturAktif($idA, true, $principal, $req), 'Mengaktifkan kategori yang tumpang tindih harus ditolak');
+    });
+});
+
+test('KelompokService: kode unik dan larangan nonaktifkan kelompok berpeserta aktif', function (): void {
+    withTransaction(function (): void {
+        $ketuaId = seededKetuaId();
+        loginAsUser($ketuaId);
+        $principal = Auth::principal();
+        assertTrue(is_array($principal));
+        $service = new KelompokService();
+        $req = Request::create('POST', '/kelompok', [], [], '10.84.0.1');
+
+        $kode = 'KU' . random_int(100, 999);
+        $kelId = $service->buat(['nama' => 'Kelompok Service Uji', 'kode' => $kode], $principal, $req);
+
+        assertThrows(ValidasiException::class, fn () => $service->buat([
+            'nama' => 'Kelompok Duplikat',
+            'kode' => strtolower($kode),
+        ], $principal, $req), 'Kode kelompok unik (case-insensitive)');
+
+        $peserta = createPesertaFixture($kelId, $ketuaId);
+        assertThrows(ValidasiException::class, fn () => $service->aturAktif($kelId, false, $principal, $req), 'Tidak boleh menonaktifkan kelompok yang masih memiliki peserta aktif');
+
+        (new PesertaService())->aturAktif($peserta['id'], false, $principal, $req);
+        $service->aturAktif($kelId, false, $principal, $req);
+        $row = Kelompok::findById($kelId);
+        assertSame(0, (int) $row['aktif']);
+    });
+});
+
+test('Peserta: normalisasi WA, filter kategori usia, regenerasi QR massal, dan audit log parsial', function (): void {
+    withTransaction(function (): void {
+        $ketuaId = seededKetuaId();
+        loginAsUser($ketuaId);
+        $principal = Auth::principal();
+        assertTrue(is_array($principal));
+
+        assertSame('6281234567890', NomorWa::normalisasi('0812-3456-7890'));
+        assertSame('6281234567890', NomorWa::normalisasi('+62 812 3456 7890'));
+        assertSame('6281234567890', NomorWa::normalisasi('62081234567890'));
+        assertSame(null, NomorWa::normalisasi('   '));
+        assertThrows(ValidasiException::class, fn () => NomorWa::normalisasi('12345'));
+
+        $kel = createKelompokFixture('Kelompok Filter Usia');
+        $tgl15 = (new DateTimeImmutable('today'))->modify('-15 years')->format('Y-m-d');
+        $tgl25 = (new DateTimeImmutable('today'))->modify('-25 years')->format('Y-m-d');
+
+        $p15 = createPesertaFixture($kel, $ketuaId);
+        $p25 = createPesertaFixture($kel, $ketuaId);
+        pdo()->prepare('UPDATE peserta SET tanggal_lahir = ? WHERE id = ?')->execute([$tgl15, $p15['id']]);
+        pdo()->prepare('UPDATE peserta SET tanggal_lahir = ? WHERE id = ?')->execute([$tgl25, $p25['id']]);
+
+        $katId = (new KategoriUsiaService())->buat([
+            'nama' => 'Uji 12-18 ' . random_int(100, 999),
+            'usia_min' => 12,
+            'usia_max' => 18,
+            'urutan' => 1,
+        ], $principal, Request::create('POST', '/kategori-usia', [], [], '10.85.0.1'));
+
+        $hasilKat = Peserta::daftar(['kelompok' => $kel, 'kategori' => (string) $katId], null, 1, 20);
+        $idsKat = array_map(static fn (array $r): int => (int) $r['id'], $hasilKat['rows']);
+        assertTrue(in_array($p15['id'], $idsKat, true));
+        assertFalse(in_array($p25['id'], $idsKat, true));
+
+        $hasilBelum = Peserta::daftar(['kelompok' => $kel, 'kategori' => 'belum'], null, 1, 20);
+        $idsBelum = array_map(static fn (array $r): int => (int) $r['id'], $hasilBelum['rows']);
+        assertTrue(in_array($p25['id'], $idsBelum, true));
+        assertFalse(in_array($p15['id'], $idsBelum, true));
+
+        $pesertaService = new PesertaService();
+        $pesertaService->ubah($p15['id'], [
+            'kelompok_id' => $kel,
+            'nama' => 'Nama Baru Saja',
+            'tempat_lahir' => 'Bandung',
+            'tanggal_lahir' => $tgl15,
+            'jenis_kelamin' => 'L',
+            'domisili' => 'Jl. Uji No. 1',
+        ], null, $principal, Request::create('POST', '/peserta/' . $p15['id'], [], [], '10.85.0.2'));
+
+        $logStmt = pdo()->prepare("SELECT data_lama, data_baru FROM audit_logs WHERE modul = 'peserta' AND aksi = 'update' AND entitas_id = ? ORDER BY id DESC LIMIT 1");
+        $logStmt->execute([$p15['id']]);
+        $logRow = $logStmt->fetch();
+        $baruArr = json_decode((string) $logRow['data_baru'], true);
+        assertSame(['nama' => 'Nama Baru Saja'], $baruArr, 'Audit log ubah peserta hanya boleh menyimpan kolom yang berubah');
+
+        $ketuaKel = createUserFixture('ketua_kelompok', $kel);
+        loginAsUser($ketuaKel['id']);
+        $massal = $pesertaService->regenerasiMassal(Auth::principal(), Request::create('POST', '/peserta/qr-massal', [], [], '10.85.0.3'));
+        assertSame(2, count($massal));
+    });
+});
+
+test('PengaturanService: simpan nama web, logo, QRIS, dan hak akses baca peserta', function (): void {
+    $sumberLogo = buatGambarUji(128, 128);
+    $sumberQris = buatGambarUji(240, 240);
+    $sumberKecil = buatGambarUji(100, 100);
+    $logoLama = Setting::get('logo_path');
+    $qrisLama = Setting::get('qris_path');
+    $logoBaru = null;
+    $qrisBaru = null;
+
+    try {
+        withTransaction(function () use ($sumberLogo, $sumberQris, $sumberKecil, &$logoBaru, &$qrisBaru): void {
+            $ketuaId = seededKetuaId();
+            loginAsUser($ketuaId);
+            $principal = Auth::principal();
+            assertTrue(is_array($principal));
+            $service = new PengaturanService();
+            $req = Request::create('POST', '/pengaturan/situs', [], [], '10.86.0.1');
+
+            $service->simpanNama('KMM Desa Pengujian', $principal, $req);
+            assertSame('KMM Desa Pengujian', Setting::get('nama_web'));
+
+            $service->simpanLogo(fileUji($sumberLogo, 'logo.png', 'image/png'), $principal, $req);
+            $logoBaru = Setting::get('logo_path');
+            assertTrue(is_string($logoBaru) && str_starts_with($logoBaru, 'logo/'));
+            assertTrue(is_file(UploadGambar::dasar() . '/' . $logoBaru));
+
+            assertThrows(ValidasiException::class, fn () => $service->simpanQris(fileUji($sumberKecil, 'kecil.png', 'image/png'), $principal, $req), 'QRIS < 200x200 harus ditolak');
+
+            $service->simpanQris(fileUji($sumberQris, 'qris.png', 'image/png'), $principal, $req);
+            $qrisBaru = Setting::get('qris_path');
+            assertTrue(is_string($qrisBaru) && str_starts_with($qrisBaru, 'qris/'));
+            assertTrue(is_file(UploadGambar::dasar() . '/' . $qrisBaru));
+
+            $kel = createKelompokFixture('Kelompok Pengaturan Uji');
+            $peserta = createPesertaFixture($kel, $ketuaId);
+        $pesertaLain = createPesertaFixture($kel, $ketuaId);
+            loginAsPeserta($peserta['id']);
+            assertSame(200, getHtml('/qris/gambar')->status(), 'Peserta harus boleh melihat gambar QRIS');
+            assertSame(200, getHtml('/logo')->status(), 'Logo harus bisa diakses');
+        });
+    } finally {
+        if (is_string($logoBaru) && $logoBaru !== $logoLama) {
+            UploadGambar::hapus($logoBaru);
+        }
+        if (is_string($qrisBaru) && $qrisBaru !== $qrisLama) {
+            UploadGambar::hapus($qrisBaru);
+        }
+        @unlink($sumberLogo);
+        @unlink($sumberQris);
+        @unlink($sumberKecil);
+    }
 });
 
 // ============================================================================
