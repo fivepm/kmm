@@ -189,6 +189,14 @@ final class AkunService
 
         Database::transaction(function () use ($id, $akun, $principal, $request): void {
             User::setPinHash($id, null);
+            PasskeyService::cabutSemua(
+                'user',
+                $id,
+                'user',
+                (int) $principal['id'],
+                'Pencabutan passkey karena reset PIN akun ' . $akun['nama'],
+                $request
+            );
 
             AuditLog::catat(
                 'user',
@@ -221,6 +229,14 @@ final class AkunService
 
         Database::transaction(function () use ($id, $token, $akun, $principal, $request): void {
             User::perbaruiQr($id, QrToken::hash($token));
+            PasskeyService::cabutSemua(
+                'user',
+                $id,
+                'user',
+                (int) $principal['id'],
+                'Pencabutan passkey karena regenerasi QR akun ' . $akun['nama'],
+                $request
+            );
 
             AuditLog::catat(
                 'user',

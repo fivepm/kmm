@@ -182,6 +182,14 @@ final class PesertaService
 
         Database::transaction(function () use ($id, $token, $peserta, $principal, $request): void {
             Peserta::perbaruiQr($id, QrToken::hash($token));
+            PasskeyService::cabutSemua(
+                'peserta',
+                $id,
+                'user',
+                (int) $principal['id'],
+                'Pencabutan passkey karena regenerasi QR peserta ' . $peserta['nama'],
+                $request
+            );
 
             AuditLog::catat(
                 'user',
@@ -222,6 +230,14 @@ final class PesertaService
             foreach ($daftar as $peserta) {
                 $token = QrToken::generate();
                 Peserta::perbaruiQr($peserta['id'], QrToken::hash($token));
+                PasskeyService::cabutSemua(
+                    'peserta',
+                    (int) $peserta['id'],
+                    'user',
+                    (int) $principal['id'],
+                    'Pencabutan passkey karena regenerasi QR massal peserta ' . $peserta['nama'],
+                    $request
+                );
 
                 AuditLog::catat(
                     'user',
