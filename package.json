@@ -1,0 +1,16 @@
+{
+  "name": "kmm-manajemen-assets",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --minify",
+    "copy:vendor": "node scripts/copy-vendor.mjs",
+    "build": "npm run build:css && npm run copy:vendor"
+  },
+  "devDependencies": {
+    "@fontsource/lexend": "^5.2.5",
+    "@fontsource/source-sans-3": "^5.2.5",
+    "html5-qrcode": "^2.3.8",
+    "sweetalert2": "^11.15.10",
+    "tailwindcss": "^3.4.17"
+  }
+}

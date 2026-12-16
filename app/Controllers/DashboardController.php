@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Config;
+use App\Core\Request;
+use App\Core\Response;
+use App\Services\Access;
+use App\Services\Menu;
+use App\Services\Scope;
+
+final class DashboardController extends BaseController
+{
+    public function index(Request $request): Response
+    {
+        $principal = $this->requirePrincipal();
+        $role = (string) ($principal['role'] ?? '');
+        $scope = Scope::for($principal);
+
+        if ($scope->isDesa()) {
+            $scopeLabel = 'Seluruh kelompok';
+        } elseif ($scope->isKelompokScoped()) {
+            $scopeLabel = 'Kelompok: ' . (string) ($principal['kelompok_nama'] ?? '-');
+        } else {
+            $scopeLabel = 'Data pribadi';
+        }
+
+        $modules = Config::get('modules', []);
+        $quickLinks = [];
+
+        foreach (Menu::leafLinks(Menu::forRole($role)) as $leaf) {
+            $route = $leaf['route'];
+            if (in_array($route, ['/dashboard', '/profil', '/passkey'], true)) {
+                continue;
+            }
+
+            $module = is_array($modules[$route] ?? null) ? $modules[$route] : [];
+            $quickLinks[] = [
+                'label' => $leaf['label'],
+                'route' => $route,
+                'icon' => (string) ($module['icon'] ?? 'file-text'),
+                'description' => (string) ($module['description'] ?? ''),
+                'phase' => (int) ($module['phase'] ?? 0),
+            ];
+
+            if (count($quickLinks) >= 6) {
+                break;
+            }
+        }
+
+        return $this->render($request, 'dashboard/index', [
+            'pageTitle' => 'Dashboard',
+            'scopeLabel' => $scopeLabel,
+            'roleLabel' => Access::roleLabel($role),
+            'isPembina' => Access::isPembinaRole($role),
+            'quickLinks' => $quickLinks,
+        ]);
+    }
+}

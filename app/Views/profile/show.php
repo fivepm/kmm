@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var array<string, mixed> $principal */
+/** @var string $roleLabel */
+$isPeserta = ($principal['type'] ?? '') === 'peserta';
+$nama = (string) ($principal['nama'] ?? '');
+$home = $isPeserta ? '/beranda' : '/dashboard';
+?>
+<div class="space-y-6">
+    <section class="card">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary font-heading text-xl font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e(inisial($nama)) ?></span>
+            <div class="min-w-0 flex-1">
+                <p class="eyebrow">Profil</p>
+                <h1 class="mt-0.5 break-words font-heading text-2xl font-bold"><?= e($nama) ?></h1>
+                <div class="mt-2 flex flex-wrap gap-2">
+                    <span class="badge"><?= e($roleLabel) ?></span>
+                    <?php if (!empty($principal['kelompok_nama'])): ?>
+                        <span class="badge"><?= e((string) $principal['kelompok_nama']) ?></span>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <a href="<?= e($home) ?>" class="btn-secondary self-start">
+                <?= icon_svg('arrow-right', 'h-4 w-4 rotate-180') ?>
+                Kembali
+            </a>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="profile-details-title">
+        <h2 id="profile-details-title" class="font-heading text-lg font-semibold">Informasi akun</h2>
+        <dl class="mt-4 divide-y divide-border">
+            <div class="flex items-start justify-between gap-4 py-3">
+                <dt class="text-sm text-[var(--color-muted-foreground)]">Nama</dt>
+                <dd class="text-right text-base font-semibold"><?= e($nama) ?></dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 py-3">
+                <dt class="text-sm text-[var(--color-muted-foreground)]">Peran</dt>
+                <dd class="text-right text-base font-semibold"><?= e($roleLabel) ?></dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 py-3">
+                <dt class="text-sm text-[var(--color-muted-foreground)]">Kelompok</dt>
+                <dd class="text-right text-base font-semibold"><?= e((string) ($principal['kelompok_nama'] ?? '-')) ?></dd>
+            </div>
+            <?php if (!$isPeserta): ?>
+                <div class="flex items-start justify-between gap-4 py-3">
+                    <dt class="text-sm text-[var(--color-muted-foreground)]">Desa</dt>
+                    <dd class="text-right text-base font-semibold"><?= e((string) ($principal['desa_nama'] ?? '-')) ?></dd>
+                </div>
+            <?php endif; ?>
+        </dl>
+    </section>
+
+    <?php if ($isPeserta): ?>
+        <section class="card" aria-labelledby="qr-profile-title">
+            <div class="flex items-start gap-4">
+                <span class="icon-tile"><?= icon_svg('qr-code') ?></span>
+                <div class="min-w-0 flex-1">
+                    <h2 id="qr-profile-title" class="font-heading text-lg font-semibold">QR Pribadi</h2>
+                    <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
+                        QR pribadi digunakan untuk login dan presensi. Tampilan QR akan tersedia pada fase Data Master.
+                        Jangan bagikan QR Anda kepada orang lain.
+                    </p>
+                    <div class="callout mt-4">
+                        <?= icon_svg('lock', 'mt-0.5 h-5 w-5 shrink-0') ?>
+                        <span>Permohonan pergantian foto dan QR tercetak akan tersedia pada Fase 2.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    <?php else: ?>
+        <section class="card" aria-labelledby="passkey-profile-title">
+            <div class="flex items-start gap-4">
+                <span class="icon-tile"><?= icon_svg('fingerprint') ?></span>
+                <div class="min-w-0 flex-1">
+                    <h2 id="passkey-profile-title" class="font-heading text-lg font-semibold">Passkey</h2>
+                    <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
+                        Pendaftaran passkey (WebAuthn) akan tersedia pada Fase 6 untuk masuk lebih cepat tanpa mengetik PIN.
+                    </p>
+                    <a href="/passkey" class="btn-secondary mt-4"><?= icon_svg('fingerprint') ?>Buka Pengaturan Passkey</a>
+                </div>
+            </div>
+        </section>
+    <?php endif; ?>
+
+    <section class="card" aria-labelledby="logout-title">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-4">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-destructive-soft text-destructive"><?= icon_svg('logout') ?></span>
+                <div>
+                    <h2 id="logout-title" class="font-heading text-lg font-semibold">Keluar dari akun</h2>
+                    <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Anda perlu memindai QR kembali untuk masuk.</p>
+                </div>
+            </div>
+            <form method="post" action="/auth/logout" data-confirm-logout class="shrink-0">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn-danger w-full sm:w-auto">
+                    <?= icon_svg('logout') ?>
+                    Keluar
+                </button>
+            </form>
+        </div>
+    </section>
+</div>

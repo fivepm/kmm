@@ -1,0 +1,273 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'Lexend';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/lexend-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lexend';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/lexend-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lexend';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/lexend-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lexend';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/lexend-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/source-sans-3-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/source-sans-3-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/source-sans-3-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/source-sans-3-latin-700-normal.woff2') format('woff2');
+}
+
+:root {
+  --color-primary: #7c3aed;
+  --color-secondary: #a78bfa;
+  --color-accent: #a16207;
+  --color-background: #faf5ff;
+  --color-foreground: #4c1d95;
+  --color-card: #ffffff;
+  --color-muted: #eceef9;
+  --color-border: #ddd6fe;
+  --color-destructive: #dc2626;
+  --color-on-primary: #ffffff;
+  --color-muted-foreground: #5b4b8a;
+  --color-primary-soft: #f3e8ff;
+  --color-accent-soft: #fef3c7;
+  --color-destructive-soft: #fee2e2;
+}
+
+.dark {
+  --color-primary: #a78bfa;
+  --color-secondary: #c4b5fd;
+  --color-accent: #fbbf24;
+  --color-background: #1a1329;
+  --color-foreground: #ede9fe;
+  --color-card: #261c3b;
+  --color-muted: #33274d;
+  --color-border: #4c3d72;
+  --color-destructive: #f87171;
+  --color-on-primary: #1a1329;
+  --color-muted-foreground: #c4b5fd;
+  --color-primary-soft: #352657;
+  --color-accent-soft: #47360f;
+  --color-destructive-soft: #471f26;
+}
+
+@layer base {
+  html {
+    font-family: 'Source Sans 3', system-ui, sans-serif;
+    font-size: 16px;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Lexend', system-ui, sans-serif;
+  }
+
+  a, button, input, select, textarea, summary {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+
+  button, [role='button'], a {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-lg px-4 py-2 text-base font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply btn bg-primary text-[var(--color-on-primary)] hover:opacity-90;
+  }
+
+  .btn-secondary {
+    @apply btn border border-border bg-card text-foreground hover:bg-muted;
+  }
+
+  .btn-danger {
+    @apply btn bg-destructive text-white hover:opacity-90;
+  }
+
+  .btn-ghost {
+    @apply btn text-foreground hover:bg-muted;
+  }
+
+  .card {
+    @apply rounded-xl border border-border bg-card p-5 shadow-sm;
+  }
+
+  .input {
+    @apply min-h-touch w-full rounded-lg border border-border bg-card px-3 py-2 text-base text-foreground placeholder:text-[var(--color-muted-foreground)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary;
+  }
+
+  .label {
+    @apply mb-1 block text-sm font-semibold text-foreground;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium text-[var(--color-muted-foreground)];
+  }
+
+  .sidebar-link {
+    @apply flex min-h-touch cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-base font-medium text-[var(--color-muted-foreground)] transition-colors duration-200 hover:bg-muted hover:text-foreground;
+  }
+
+  .sidebar-link-active {
+    @apply bg-primary text-[var(--color-on-primary)] hover:bg-primary hover:text-[var(--color-on-primary)];
+  }
+
+  .sidebar-sublink {
+    @apply flex min-h-touch items-center rounded-lg px-3 py-2 text-base text-[var(--color-muted-foreground)] transition-colors duration-200 hover:bg-muted hover:text-foreground;
+  }
+
+  .sidebar-sublink-active {
+    @apply bg-muted font-semibold text-foreground;
+  }
+
+  .bottom-nav-link {
+    @apply relative flex min-h-touch min-w-touch flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-medium text-[var(--color-muted-foreground)] transition-colors duration-200 hover:text-foreground;
+  }
+
+  .bottom-nav-link-active {
+    @apply bg-primary-soft text-primary;
+  }
+
+  .brand-surface {
+    background-color: #4c1d95;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(251, 191, 36, 0.22) 0%, transparent 34%),
+      radial-gradient(circle at 88% 8%, rgba(196, 181, 253, 0.3) 0%, transparent 40%),
+      linear-gradient(135deg, #3b0f7a 0%, #5b21b6 48%, #7c3aed 100%);
+    color: #ffffff;
+  }
+
+  .brand-pattern {
+    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.18) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .brand-chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white;
+  }
+
+  .eyebrow {
+    @apply text-sm font-semibold text-primary;
+  }
+
+  .icon-tile {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary;
+  }
+
+  .card-interactive {
+    @apply card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md;
+  }
+
+  .step-chip {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary;
+  }
+
+  .callout {
+    @apply flex items-start gap-3 rounded-xl border border-border bg-muted p-4 text-sm text-[var(--color-muted-foreground)];
+  }
+
+  .callout-warning {
+    @apply flex items-start gap-3 rounded-xl border border-border bg-accent-soft p-4 text-sm text-foreground;
+  }
+
+  .callout-danger {
+    @apply flex items-start gap-3 rounded-xl border border-border bg-destructive-soft p-4 text-sm text-foreground;
+  }
+
+  .status-dot {
+    @apply inline-block h-2 w-2 rounded-full bg-primary;
+  }
+
+  .qr-reader-shell {
+    @apply relative flex min-h-[260px] items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border bg-muted;
+  }
+
+  #qr-reader {
+    @apply w-full;
+    min-height: 260px;
+  }
+
+  #qr-reader video {
+    border-radius: 1rem;
+    object-fit: cover;
+  }
+
+  #qr-reader img {
+    max-width: 100%;
+  }
+
+  .qr-idle {
+    @apply pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-sm text-[var(--color-muted-foreground)];
+  }
+
+  .qr-reader-shell[data-scanning='true'] .qr-idle {
+    @apply hidden;
+  }
+
+  .pin-input {
+    @apply min-h-touch w-full rounded-xl border border-border bg-card px-4 py-3 text-center font-heading text-3xl font-semibold tracking-[0.4em] text-foreground placeholder:text-[var(--color-muted-foreground)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary;
+  }
+
+  .sidebar-section-label {
+    @apply px-3 pb-1 pt-4 text-xs font-semibold text-[var(--color-muted-foreground)];
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

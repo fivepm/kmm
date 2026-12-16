@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Flash;
+use App\Core\Request;
+use App\Core\Response;
+use App\Core\View;
+use App\Services\AuthService;
+
+final class AuthController extends BaseController
+{
+    public function showLogin(Request $request): Response
+    {
+        $data = $this->prepareView($request, [
+            'pageTitle' => 'Masuk',
+            'bodyClass' => 'page-auth',
+        ]);
+
+        return Response::html(View::render('auth/login', $data, 'layouts/auth'));
+    }
+
+    public function showPin(Request $request): Response
+    {
+        return Response::redirect('/login');
+    }
+
+    public function qr(Request $request): Response
+    {
+        $service = new AuthService();
+        $result = $service->submitQr((string) $request->input('token', ''), $request);
+
+        if ($result['ok']) {
+            if (($result['next'] ?? '') === 'pin') {
+                return Response::json([
+                    'status' => 'success',
+                    'code' => 'qr_valid',
+                    'message' => (string) $result['message'],
+                    'next' => 'pin',
+                ]);
+            }
+
+            return Response::json([
+                'status' => 'success',
+                'code' => 'qr_valid',
+                'message' => (string) $result['message'],
+                'next' => 'beranda',
+                'redirect' => (string) ($result['redirect'] ?? '/beranda'),
+            ]);
+        }
+
+        return Response::json([
+            'status' => 'error',
+            'code' => (string) $result['code'],
+            'message' => (string) $result['message'],
+        ], $this->errorStatus((string) $result['code']));
+    }
+
+    public function pin(Request $request): Response
+    {
+        $service = new AuthService();
+        $result = $service->submitPin((string) $request->input('pin', ''), $request);
+
+        if ($result['ok']) {
+            return Response::json([
+                'status' => 'success',
+                'code' => 'login',
+                'message' => (string) $result['message'],
+                'next' => 'dashboard',
+                'redirect' => (string) ($result['redirect'] ?? '/dashboard'),
+            ]);
+        }
+
+        $payload = [
+            'status' => 'error',
+            'code' => (string) $result['code'],
+            'message' => (string) $result['message'],
+            'reset_pin' => (bool) ($result['reset_pin'] ?? false),
+        ];
+
+        if (isset($result['attempts_left'])) {
+            $payload['attempts_left'] = (int) $result['attempts_left'];
+        }
+
+        if (isset($result['locked_until'])) {
+            $payload['locked_until'] = (string) $result['locked_until'];
+        }
+
+        return Response::json($payload, $this->errorStatus((string) $result['code']));
+    }
+
+    public function logout(Request $request): Response
+    {
+        $service = new AuthService();
+        $service->logout($request);
+        Flash::success('Anda telah keluar.');
+
+        return Response::redirect('/login');
+    }
+
+    private function errorStatus(string $code): int
+    {
+        return match ($code) {
+            'rate_limited' => 429,
+            'akun_terkunci' => 423,
+            default => 422,
+        };
+    }
+}

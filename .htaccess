@@ -1,0 +1,18 @@
+Options -Indexes
+DirectoryIndex public/index.php
+
+# Fallback bila document root server masih mengarah ke akar proyek.
+# Normalnya document root diarahkan langsung ke folder public/.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Tolak akses langsung ke file dan folder internal bila docroot salah arah.
+    RewriteRule ^(\.env|composer\.(json|lock)|package(-lock)?\.json|tailwind\.config\.js|phinx\.php|AGENTS\.md|app|config|db|docs|node_modules|resources|scripts|storage|tests|vendor)(/|$) - [F,L]
+
+    # Sajikan aset publik yang benar-benar ada di dalam public/.
+    RewriteCond %{DOCUMENT_ROOT}/public/$1 -f
+    RewriteRule ^(.*)$ public/$1 [L]
+
+    # Semua permintaan lain diteruskan ke front controller.
+    RewriteRule ^ public/index.php [QSA,L]
+</IfModule>
