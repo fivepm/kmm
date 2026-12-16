@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /** @var array<string, mixed> $principal */
 /** @var array<int, array{route: string, label: string, icon: string, desc: string}> $quickLinks */
+/** @var array<int, array<string, mixed>> $eventMendatang */
 $nama = (string) ($principal['nama'] ?? '');
 $kelompok = (string) ($principal['kelompok_nama'] ?? '-');
 ?>
@@ -54,15 +55,38 @@ $kelompok = (string) ($principal['kelompok_nama'] ?? '-');
         </div>
     </section>
 
-    <section class="card" aria-labelledby="schedule-title">
-        <div class="flex items-start gap-4">
-            <span class="icon-tile"><?= icon_svg('calendar') ?></span>
-            <div class="min-w-0 flex-1">
-                <h2 id="schedule-title" class="font-heading text-base font-semibold">Kegiatan mendatang</h2>
-                <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                    Jadwal pengajian dan event yang ditujukan untuk Anda akan tampil di sini pada Fase 3.
-                </p>
-            </div>
+    <section class="card space-y-3" aria-labelledby="schedule-title">
+        <div class="flex items-center justify-between">
+            <h2 id="schedule-title" class="font-heading text-base font-semibold">Kegiatan mendatang</h2>
+            <a href="/event" class="text-sm font-semibold text-primary hover:underline">Lihat semua</a>
         </div>
+        <?php if (empty($eventMendatang)): ?>
+            <p class="text-sm text-[var(--color-muted-foreground)]">
+                Belum ada jadwal pengajian mendatang yang dibuka untuk kelompok Anda.
+            </p>
+        <?php else: ?>
+            <div class="divide-y divide-border">
+                <?php foreach ($eventMendatang as $ev): ?>
+                    <div class="flex items-start justify-between gap-3 py-2.5 text-sm">
+                        <div>
+                            <p class="font-semibold"><?= e((string) $ev['judul']) ?></p>
+                            <p class="text-xs text-[var(--color-muted-foreground)]">
+                                <?= e(date('d M Y H:i', strtotime((string) $ev['mulai_at']))) ?> WIB
+                                <?php if (!empty($ev['lokasi'])): ?>
+                                    · <?= e((string) $ev['lokasi']) ?>
+                                <?php endif; ?>
+                            </p>
+                        </div>
+                        <?php if (!empty($ev['presensi_status'])): ?>
+                            <span class="badge-info uppercase"><?= e((string) $ev['presensi_status']) ?></span>
+                        <?php elseif (!empty($ev['izin_status'])): ?>
+                            <span class="badge-warning uppercase">Izin: <?= e((string) $ev['izin_status']) ?></span>
+                        <?php else: ?>
+                            <a href="/izin" class="btn-secondary px-2.5 py-1 text-xs">Izin</a>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
     </section>
 </div>

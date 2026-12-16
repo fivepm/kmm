@@ -106,6 +106,31 @@ $home = $isPeserta ? '/beranda' : '/dashboard';
         </section>
     <?php endif; ?>
 
+    <?php if (isset($rekapPresensi) && is_array($rekapPresensi)): ?>
+        <?php $rk = $rekapPresensi['ringkas'] ?? ['hadir' => 0, 'terlambat' => 0, 'izin' => 0, 'alpa' => 0]; ?>
+        <section class="card space-y-3" aria-labelledby="rekap-presensi-title">
+            <h2 id="rekap-presensi-title" class="font-heading text-lg font-semibold">Rekap presensi saya</h2>
+            <div class="grid grid-cols-4 gap-2 text-center text-xs sm:text-sm">
+                <div class="rounded-lg bg-muted/60 p-2">
+                    <p class="text-[var(--color-muted-foreground)]">Hadir</p>
+                    <p class="font-heading text-base font-bold text-emerald-600"><?= e((string) $rk['hadir']) ?></p>
+                </div>
+                <div class="rounded-lg bg-muted/60 p-2">
+                    <p class="text-[var(--color-muted-foreground)]">Terlambat</p>
+                    <p class="font-heading text-base font-bold text-amber-600"><?= e((string) $rk['terlambat']) ?></p>
+                </div>
+                <div class="rounded-lg bg-muted/60 p-2">
+                    <p class="text-[var(--color-muted-foreground)]">Izin</p>
+                    <p class="font-heading text-base font-bold text-sky-600"><?= e((string) $rk['izin']) ?></p>
+                </div>
+                <div class="rounded-lg bg-muted/60 p-2">
+                    <p class="text-[var(--color-muted-foreground)]">Alpa</p>
+                    <p class="font-heading text-base font-bold text-rose-600"><?= e((string) $rk['alpa']) ?></p>
+                </div>
+            </div>
+        </section>
+    <?php endif; ?>
+
     <section class="card" aria-labelledby="logout-title">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-start gap-4">

@@ -6,14 +6,18 @@ use App\Controllers\AkunController;
 use App\Controllers\AuthController;
 use App\Controllers\BerandaController;
 use App\Controllers\DashboardController;
+use App\Controllers\EventPesertaController;
+use App\Controllers\EventRutinController;
 use App\Controllers\FotoController;
 use App\Controllers\FotoRequestController;
 use App\Controllers\HomeController;
+use App\Controllers\IzinController;
 use App\Controllers\KategoriUsiaController;
 use App\Controllers\KelompokController;
 use App\Controllers\PengaturanController;
 use App\Controllers\PesertaController;
 use App\Controllers\PlaceholderController;
+use App\Controllers\PresensiController;
 use App\Controllers\ProfilController;
 use App\Core\Router;
 
@@ -85,12 +89,32 @@ return static function (Router $router): void {
     $router->get('/logo', [PengaturanController::class, 'logo']);
     $router->get('/qris/gambar', [FotoController::class, 'qris'], ['auth', 'can:pengaturan_situs,R']);
 
+    // Fase 3: Pengajian Rutin, Presensi, Perizinan, dan tampilan peserta
+    $router->get('/event/rutin', [EventRutinController::class, 'index'], ['auth:user', 'can:event,R']);
+    $router->get('/event/rutin/tambah', [EventRutinController::class, 'create'], ['auth:user', 'can:event,C']);
+    $router->post('/event/rutin', [EventRutinController::class, 'store'], ['auth:user', 'can:event,C']);
+    $router->get('/event/rutin/{id}', [EventRutinController::class, 'show'], ['auth:user', 'can:event,R']);
+    $router->get('/event/rutin/{id}/ubah', [EventRutinController::class, 'edit'], ['auth:user', 'can:event,U']);
+    $router->post('/event/rutin/{id}', [EventRutinController::class, 'update'], ['auth:user', 'can:event,U']);
+    $router->post('/event/rutin/{id}/status', [EventRutinController::class, 'status'], ['auth:user', 'can:event,U']);
+
+    $router->get('/presensi', [PresensiController::class, 'index'], ['auth:user', 'can:presensi,R']);
+    $router->get('/presensi/rekap', [PresensiController::class, 'rekap'], ['auth:user', 'can:presensi,R']);
+    $router->get('/presensi/scan/{id}', [PresensiController::class, 'scanPage'], ['auth:user', 'can:presensi,C']);
+    $router->post('/presensi/scan/{id}', [PresensiController::class, 'scanSubmit'], ['auth:user', 'can:presensi,C']);
+    $router->post('/presensi/manual/{id}', [PresensiController::class, 'manualSubmit'], ['auth:user', 'can:presensi,C']);
+    $router->get('/presensi/scan/{id}/cari-peserta', [PresensiController::class, 'cariPeserta'], ['auth:user', 'can:presensi,C']);
+    $router->get('/presensi/foto/{id}', [PresensiController::class, 'foto'], ['auth:user', 'can:presensi,C']);
+
+    $router->get('/izin', [IzinController::class, 'index'], ['auth', 'can:izin,R']);
+    $router->post('/izin', [IzinController::class, 'store'], ['auth:peserta', 'can:izin,C']);
+    $router->post('/izin/{id}/setujui', [IzinController::class, 'setujui'], ['auth:user', 'can:izin,U']);
+    $router->post('/izin/{id}/tolak', [IzinController::class, 'tolak'], ['auth:user', 'can:izin,U']);
+
+    $router->get('/event', [EventPesertaController::class, 'index'], ['auth:peserta', 'can:event,R']);
+
     // Halaman placeholder modul fase berikutnya, tetap dijaga middleware role.
-    $router->get('/event/rutin', [PlaceholderController::class, 'show'], ['auth:user', 'can:event,R']);
     $router->get('/event/besar', [PlaceholderController::class, 'show'], ['auth:user', 'can:event,R']);
-    $router->get('/presensi', [PlaceholderController::class, 'show'], ['auth:user', 'can:presensi,R']);
-    $router->get('/izin', [PlaceholderController::class, 'show'], ['auth', 'can:izin,R']);
-    $router->get('/event', [PlaceholderController::class, 'show'], ['auth:peserta', 'can:event,R']);
 
     $router->get('/notulensi', [PlaceholderController::class, 'show'], ['auth:user', 'can:notulensi,R']);
 

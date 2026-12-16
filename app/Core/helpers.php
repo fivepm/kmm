@@ -15,7 +15,11 @@ if (!function_exists('e')) {
 if (!function_exists('asset')) {
     function asset(string $path): string
     {
-        return '/assets/' . ltrim($path, '/');
+        $clean = ltrim($path, '/');
+        $fullPath = dirname(__DIR__, 2) . '/public/assets/' . $clean;
+        $version = is_file($fullPath) ? '?v=' . filemtime($fullPath) : '';
+
+        return '/assets/' . $clean . $version;
     }
 }
 

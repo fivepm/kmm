@@ -31,11 +31,15 @@ use App\Core\Response;
 use App\Core\Router;
 use App\Core\Session;
 use App\Core\View;
+use App\Models\Event;
+use App\Models\EventSesi;
 use App\Models\FotoRequest;
+use App\Models\Izin;
 use App\Models\KategoriUsia;
 use App\Models\Kelompok;
 use App\Models\LoginAttempt;
 use App\Models\Peserta;
+use App\Models\Presensi;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Access;
@@ -43,13 +47,17 @@ use App\Services\AccessDeniedException as AccessDenied;
 use App\Services\AkunService;
 use App\Services\AuditLog;
 use App\Services\Auth;
+use App\Services\EventRutinService;
 use App\Services\FotoRequestService;
 use App\Services\FotoService;
+use App\Services\IzinService;
 use App\Services\KategoriUsiaService;
 use App\Services\KelompokService;
 use App\Services\NomorWa;
 use App\Services\PengaturanService;
 use App\Services\PesertaService;
+use App\Services\PresensiService;
+use App\Services\PresensiTutupService;
 use App\Services\Scope;
 use App\Services\UploadGambar;
 use App\Services\ValidasiException;
@@ -1977,6 +1985,341 @@ test('PengaturanService: simpan nama web, logo, QRIS, dan hak akses baca peserta
         @unlink($sumberQris);
         @unlink($sumberKecil);
     }
+});
+
+test('Fase 3: Jadwal pengajian rutin, draft/terbuka/ditutup, cakupan role, dan hak akses 403', function (): void {
+    withTransaction(function (): void {
+        $kelA = createKelompokFixture('Kelompok Rutin A');
+        $kelB = createKelompokFixture('Kelompok Rutin B');
+        $ketua = createUserFixture('ketua_desa', null);
+        $sekretaris = createUserFixture('sekretaris_desa', null);
+        $pembinaB = createUserFixture('pembina_kelompok', $kelB);
+        $ketuaB = createUserFixture('ketua_kelompok', $kelB);
+        $divPresensi = createUserFixture('divisi_presensi', null);
+
+        loginAsUser($sekretaris['id']);
+        $principalSek = Auth::principal();
+        assertTrue(is_array($principalSek));
+
+        $service = new EventRutinService();
+        $req = Request::create('POST', '/event/rutin', [], [], '10.90.0.1');
+
+        $eventAId = $service->buat([
+            'judul' => 'Pengajian Khusus A',
+            'mulai_at' => '2026-12-20 19:30',
+            'selesai_at' => '2026-12-20 21:00',
+            'lokasi' => 'Masjid A',
+            'target' => 'kelompok_tertentu',
+            'kelompok_ids' => [$kelA],
+        ], $principalSek, $req);
+
+        $evA = Event::findRutinById($eventAId);
+        assertTrue(is_array($evA));
+        assertSame('draft', $evA['status'] ?? null);
+        assertTrue(((int) ($evA['sesi_id'] ?? 0)) > 0, 'Event rutin wajib otomatis membuat 1 sesi');
+
+        // Ubah sebelum ada presensi/izin harus diizinkan.
+        $service->ubah($eventAId, [
+            'judul' => 'Pengajian Khusus A Revisi',
+            'mulai_at' => '2026-12-20 19:30',
+            'selesai_at' => '2026-12-20 21:15',
+            'lokasi' => 'Masjid A',
+            'target' => 'kelompok_tertentu',
+            'kelompok_ids' => [$kelA],
+        ], $principalSek, $req);
+        assertSame('Pengajian Khusus A Revisi', Event::findRutinById($eventAId)['judul'] ?? null);
+
+        // Buka jadwal.
+        $service->ubahStatus($eventAId, 'terbuka', $principalSek, $req);
+        assertSame('terbuka', Event::findRutinById($eventAId)['status'] ?? null);
+
+        // Cakupan kelompok: pembina B & ketua B tidak boleh melihat event khusus kelompok A.
+        loginAsUser($pembinaB['id']);
+        assertSame(403, getHtml('/event/rutin/' . $eventAId)->status());
+        $listB = Event::semuaRutin(Scope::for(Auth::principal()));
+        $idsB = array_map(static fn (array $r): int => (int) $r['id'], $listB);
+        assertFalse(in_array($eventAId, $idsB, true));
+
+        // Pembina read-only dan role non-penulis ditolak 403 saat membuat/mengubah jadwal.
+        assertSame(403, postJson('/event/rutin', ['judul' => 'Ilegal'], '10.90.0.2', Csrf::token())->status());
+
+        loginAsUser($ketuaB['id']);
+        assertSame(403, postJson('/event/rutin', ['judul' => 'Ilegal'], '10.90.0.3', Csrf::token())->status());
+
+        loginAsUser($divPresensi['id']);
+        assertSame(403, postJson('/event/rutin/' . $eventAId . '/status', ['status' => 'ditutup'], '10.90.0.4', Csrf::token())->status());
+
+        // Ketua desa bisa melihat dan menutup.
+        loginAsUser($ketua['id']);
+        assertSame(200, getHtml('/event/rutin')->status());
+        assertSame(200, getHtml('/event/rutin/' . $eventAId)->status());
+        assertSame(200, getHtml('/izin')->status());
+    });
+});
+
+test('Fase 3: Presensi QR jendela waktu, status hadir/terlambat, ganda, bukan target, dan input manual', function (): void {
+    withTransaction(function (): void {
+        $kelA = createKelompokFixture('Kelompok Presensi A');
+        $kelB = createKelompokFixture('Kelompok Presensi B');
+        $ketua = createUserFixture('ketua_desa', null);
+        $divPresensi = createUserFixture('divisi_presensi', null);
+        $pesertaA = createPesertaFixture($kelA, $ketua['id']);
+        $pesertaB = createPesertaFixture($kelB, $ketua['id']);
+        $pesertaNonaktif = createPesertaFixture($kelA, $ketua['id']);
+        pdo()->exec('UPDATE peserta SET aktif = 0 WHERE id = ' . $pesertaNonaktif['id']);
+
+        loginAsUser($ketua['id']);
+        $eventService = new EventRutinService();
+        $reqEvent = Request::create('POST', '/event/rutin', [], [], '10.91.0.1');
+        $eventId = $eventService->buat([
+            'judul' => 'Pengajian Jendela Waktu',
+            'mulai_at' => '2026-12-20 19:00',
+            'selesai_at' => '2026-12-20 20:30',
+            'lokasi' => 'Aula',
+            'target' => 'kelompok_tertentu',
+            'kelompok_ids' => [$kelA],
+        ], Auth::principal(), $reqEvent);
+        $eventService->ubahStatus($eventId, 'terbuka', Auth::principal(), $reqEvent);
+        $sesiId = (int) (Event::findRutinById($eventId)['sesi_id'] ?? 0);
+        assertTrue($sesiId > 0);
+
+        // Divisi presensi tidak punya akses daftar peserta/kelompok.
+        loginAsUser($divPresensi['id']);
+        assertSame(403, getHtml('/peserta')->status());
+        assertSame(403, getHtml('/kelompok')->status());
+        assertSame(200, getHtml('/presensi')->status());
+
+        $presensiSvc = new PresensiService();
+        $principalPres = Auth::principal();
+        $reqScan = Request::create('POST', '/presensi/scan/' . $sesiId, [], [], '10.91.0.2');
+        $tz = new DateTimeZone('Asia/Jakarta');
+
+        // 1. Sebelum jendela dibuka (18:44 < 18:45)
+        $rBelum = $presensiSvc->scanQr($sesiId, $pesertaA['token'], $principalPres, $reqScan, new DateTimeImmutable('2026-12-20 18:44:59', $tz));
+        assertSame('error', $rBelum['status']);
+        assertSame('sesi_belum_dibuka', $rBelum['code']);
+
+        // 2. Sesudah selesai (20:30:01 > 20:30:00)
+        $rLewat = $presensiSvc->scanQr($sesiId, $pesertaA['token'], $principalPres, $reqScan, new DateTimeImmutable('2026-12-20 20:30:01', $tz));
+        assertSame('error', $rLewat['status']);
+        assertSame('sesi_sudah_berakhir', $rLewat['code']);
+
+        // 3. QR tidak dikenal & nonaktif & bukan target
+        assertSame('qr_tidak_dikenal', $presensiSvc->scanQr($sesiId, 'token-ngawur-123', $principalPres, $reqScan, new DateTimeImmutable('2026-12-20 19:00:00', $tz))['code']);
+        assertSame('peserta_nonaktif', $presensiSvc->scanQr($sesiId, $pesertaNonaktif['token'], $principalPres, $reqScan, new DateTimeImmutable('2026-12-20 19:00:00', $tz))['code']);
+        assertSame('bukan_target_event', $presensiSvc->scanQr($sesiId, $pesertaB['token'], $principalPres, $reqScan, new DateTimeImmutable('2026-12-20 19:00:00', $tz))['code']);
+
+        // 4. Hadir tepat di batas toleransi (19:15:00 <= 19:00 + 15m)
+        $rHadir = $presensiSvc->scanQr($sesiId, $pesertaA['token'], $principalPres, $reqScan, new DateTimeImmutable('2026-12-20 19:15:00', $tz));
+        assertSame('success', $rHadir['status']);
+        assertContains('hadir', $rHadir['message']);
+        assertSame(Peserta::findById($pesertaA['id'])['nama'] ?? null, $rHadir['peserta']['nama'] ?? null);
+
+        // 5. Presensi ganda pada sesi yang sama ditolak
+        $rGanda = $presensiSvc->scanQr($sesiId, $pesertaA['token'], $principalPres, $reqScan, new DateTimeImmutable('2026-12-20 19:16:00', $tz));
+        assertSame('error', $rGanda['status']);
+        assertSame('sudah_presensi', $rGanda['code']);
+
+        // 6. Terlambat (> 19:15:00 dan <= 20:30:00) lewat input manual
+        $pesertaA2 = createPesertaFixture($kelA, $ketua['id']);
+        $rManual = $presensiSvc->catatManual($sesiId, $pesertaA2['id'], 'HP tertinggal', $principalPres, $reqScan, new DateTimeImmutable('2026-12-20 19:15:01', $tz));
+        assertSame('success', $rManual['status']);
+        assertContains('terlambat', $rManual['message']);
+
+        $rowManual = Presensi::findBySesiPeserta($sesiId, $pesertaA2['id']);
+        assertTrue(is_array($rowManual));
+        assertSame('terlambat', $rowManual['status']);
+        assertSame('manual', $rowManual['metode']);
+        assertSame($divPresensi['id'], (int) $rowManual['dicatat_oleh']);
+
+        // 7. Edit jadwal harus ditolak karena sudah ada presensi, hanya tutup yang boleh.
+        loginAsUser($ketua['id']);
+        assertThrows(
+            ValidasiException::class,
+            fn () => $eventService->ubah($eventId, [
+                'judul' => 'Coba Ubah',
+                'mulai_at' => '2026-12-20 19:00',
+                'selesai_at' => '2026-12-20 20:30',
+                'target' => 'semua',
+            ], Auth::principal(), $reqEvent)
+        );
+        $eventService->ubahStatus($eventId, 'ditutup', Auth::principal(), $reqEvent);
+        assertSame('ditutup', Event::findRutinById($eventId)['status'] ?? null);
+    });
+});
+
+test('Fase 3: Alur izin peserta hingga menjadi presensi dan penegakan 403 persetujuan', function (): void {
+    withTransaction(function (): void {
+        $kel = createKelompokFixture('Kelompok Izin');
+        $ketua = createUserFixture('ketua_desa', null);
+        $admin = createUserFixture('divisi_administrasi', null);
+        $sekretaris = createUserFixture('sekretaris_desa', null);
+        $ketuaKel = createUserFixture('ketua_kelompok', $kel);
+        $peserta1 = createPesertaFixture($kel, $ketua['id']);
+        $peserta2 = createPesertaFixture($kel, $ketua['id']);
+
+        loginAsUser($ketua['id']);
+        $eventSvc = new EventRutinService();
+        $req = Request::create('POST', '/event/rutin', [], [], '10.92.0.1');
+        $eventId = $eventSvc->buat([
+            'judul' => 'Pengajian Uji Izin',
+            'mulai_at' => '2026-12-25 19:30',
+            'selesai_at' => '2026-12-25 21:00',
+            'target' => 'kelompok_tertentu',
+            'kelompok_ids' => [$kel],
+        ], Auth::principal(), $req);
+        $eventSvc->ubahStatus($eventId, 'terbuka', Auth::principal(), $req);
+        $sesiId = (int) (Event::findRutinById($eventId)['sesi_id'] ?? 0);
+
+        $izinSvc = new IzinService();
+        $tz = new DateTimeZone('Asia/Jakarta');
+
+        // Peserta 1 & 2 mengajukan izin sebelum sesi selesai.
+        loginAsPeserta($peserta1['id']);
+        $izin1Id = $izinSvc->ajukan($eventId, 'Sakit demam', Auth::principal(), $req, new DateTimeImmutable('2026-12-25 10:00:00', $tz));
+
+        // Pengajuan izin setelah sesi selesai ditolak.
+        loginAsPeserta($peserta2['id']);
+        assertThrows(
+            ValidasiException::class,
+            fn () => $izinSvc->ajukan($eventId, 'Telat', Auth::principal(), $req, new DateTimeImmutable('2026-12-25 21:01:00', $tz))
+        );
+        $izin2Id = $izinSvc->ajukan($eventId, 'Acara keluarga', Auth::principal(), $req, new DateTimeImmutable('2026-12-25 12:00:00', $tz));
+
+        // Sekretaris dan ketua kelompok ditolak 403 saat menyetujui/menolak izin.
+        loginAsUser($sekretaris['id']);
+        assertSame(403, postJson('/izin/' . $izin1Id . '/setujui', [], '10.92.0.2', Csrf::token())->status());
+
+        loginAsUser($ketuaKel['id']);
+        assertSame(403, postJson('/izin/' . $izin1Id . '/tolak', ['alasan_penolakan' => 'tes'], '10.92.0.3', Csrf::token())->status());
+
+        // Divisi administrasi menolak izin 2 (wajib alasan).
+        loginAsUser($admin['id']);
+        assertThrows(
+            ValidasiException::class,
+            fn () => $izinSvc->tolak($izin2Id, '   ', Auth::principal(), $req)
+        );
+        $izinSvc->tolak($izin2Id, 'Tidak ada keterangan jelas', Auth::principal(), $req);
+        $row2 = Izin::findById($izin2Id);
+        assertSame('ditolak', $row2['status'] ?? null);
+        assertSame('Tidak ada keterangan jelas', $row2['alasan_penolakan'] ?? null);
+        assertSame($admin['id'], (int) ($row2['diproses_oleh'] ?? 0));
+
+        // Ketua desa menyetujui izin 1 -> otomatis tercatat di presensi berstatus izin.
+        loginAsUser($ketua['id']);
+        $izinSvc->setujui($izin1Id, Auth::principal(), $req);
+        $row1 = Izin::findById($izin1Id);
+        assertSame('disetujui', $row1['status'] ?? null);
+
+        $presensi1 = Presensi::findBySesiPeserta($sesiId, $peserta1['id']);
+        assertTrue(is_array($presensi1), 'Izin disetujui harus membuat baris presensi');
+        assertSame('izin', $presensi1['status']);
+        assertSame('izin', $presensi1['metode']);
+    });
+});
+
+test('Fase 3: Alpa otomatis (PresensiTutupService) memproses peserta tanpa presensi/izin hanya sekali', function (): void {
+    withTransaction(function (): void {
+        $kel = createKelompokFixture('Kelompok Alpa');
+        $ketua = createUserFixture('ketua_desa', null);
+        $divPresensi = createUserFixture('divisi_presensi', null);
+
+        $pHadir = createPesertaFixture($kel, $ketua['id']);
+        $pIzin = createPesertaFixture($kel, $ketua['id']);
+        $pAlpa = createPesertaFixture($kel, $ketua['id']);
+
+        loginAsUser($ketua['id']);
+        $eventSvc = new EventRutinService();
+        $req = Request::create('POST', '/event/rutin', [], [], '10.93.0.1');
+        $eventId = $eventSvc->buat([
+            'judul' => 'Pengajian Uji Alpa',
+            'mulai_at' => '2026-12-10 19:00',
+            'selesai_at' => '2026-12-10 20:00',
+            'target' => 'kelompok_tertentu',
+            'kelompok_ids' => [$kel],
+        ], Auth::principal(), $req);
+        $eventSvc->ubahStatus($eventId, 'terbuka', Auth::principal(), $req);
+        $sesiId = (int) (Event::findRutinById($eventId)['sesi_id'] ?? 0);
+
+        $tz = new DateTimeZone('Asia/Jakarta');
+
+        // pHadir scan saat acara berlangsung.
+        loginAsUser($divPresensi['id']);
+        (new PresensiService())->scanQr(
+            $sesiId,
+            $pHadir['token'],
+            Auth::principal(),
+            $req,
+            new DateTimeImmutable('2026-12-10 19:05:00', $tz)
+        );
+
+        // pIzin mengajukan dan disetujui.
+        loginAsPeserta($pIzin['id']);
+        $izinId = (new IzinService())->ajukan($eventId, 'Kerja lembur', Auth::principal(), $req, new DateTimeImmutable('2026-12-10 15:00:00', $tz));
+        loginAsUser($ketua['id']);
+        (new IzinService())->setujui($izinId, Auth::principal(), $req);
+
+        // Jalankan penutupan alpa setelah sesi selesai.
+        $tutupSvc = new PresensiTutupService();
+        $hasil1 = $tutupSvc->prosesSesi($sesiId, new DateTimeImmutable('2026-12-10 20:05:00', $tz));
+        assertSame(1, $hasil1, 'Hanya pAlpa yang seharusnya dibuatkan baris alpa');
+
+        $prAlpa = Presensi::findBySesiPeserta($sesiId, $pAlpa['id']);
+        assertTrue(is_array($prAlpa));
+        assertSame('alpa', $prAlpa['status']);
+        assertSame('otomatis', $prAlpa['metode']);
+        assertSame(null, $prAlpa['dicatat_oleh']);
+
+        assertSame('hadir', Presensi::findBySesiPeserta($sesiId, $pHadir['id'])['status'] ?? null);
+        assertSame('izin', Presensi::findBySesiPeserta($sesiId, $pIzin['id'])['status'] ?? null);
+
+        $sesiRow = EventSesi::findById($sesiId);
+        assertTrue(!empty($sesiRow['alpa_diproses_at']));
+
+        // Pemanggilan ulang tidak boleh memproses ulang sesi yang sudah ditandai.
+        $hasil2 = $tutupSvc->prosesSesi($sesiId, new DateTimeImmutable('2026-12-10 20:10:00', $tz));
+        assertSame(-1, $hasil2);
+    });
+});
+
+test('Fase 3: Tampilan navbar bawah peserta menampilkan event terbuka dan menyembunyikan draft', function (): void {
+    withTransaction(function (): void {
+        $kel = createKelompokFixture('Kelompok Peserta Nav');
+        $ketua = createUserFixture('ketua_desa', null);
+        $peserta = createPesertaFixture($kel, $ketua['id']);
+
+        loginAsUser($ketua['id']);
+        $eventSvc = new EventRutinService();
+        $req = Request::create('POST', '/event/rutin', [], [], '10.94.0.1');
+        $draftId = $eventSvc->buat([
+            'judul' => 'Pengajian Masih Draft Unik',
+            'mulai_at' => '2026-12-28 19:30',
+            'selesai_at' => '2026-12-28 21:00',
+            'target' => 'semua',
+        ], Auth::principal(), $req);
+        $openId = $eventSvc->buat([
+            'judul' => 'Pengajian Sudah Terbuka Unik',
+            'mulai_at' => '2026-12-29 19:30',
+            'selesai_at' => '2026-12-29 21:00',
+            'target' => 'semua',
+        ], Auth::principal(), $req);
+        $eventSvc->ubahStatus($openId, 'terbuka', Auth::principal(), $req);
+
+        loginAsPeserta($peserta['id']);
+        $beranda = getHtml('/beranda');
+        assertSame(200, $beranda->status());
+        assertContains('Pengajian Sudah Terbuka Unik', $beranda->body());
+        assertNotContains('Pengajian Masih Draft Unik', $beranda->body());
+
+        $eventPage = getHtml('/event');
+        assertSame(200, $eventPage->status());
+        assertContains('Pengajian Sudah Terbuka Unik', $eventPage->body());
+        assertNotContains('Pengajian Masih Draft Unik', $eventPage->body());
+
+        assertSame(200, getHtml('/izin')->status());
+        assertSame(200, getHtml('/tabungan')->status());
+        assertSame(200, getHtml('/profil')->status());
+    });
 });
 
 // ============================================================================

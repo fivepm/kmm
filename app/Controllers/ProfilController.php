@@ -8,6 +8,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Models\FotoRequest;
 use App\Models\Peserta;
+use App\Models\Presensi;
 use App\Services\Access;
 
 final class ProfilController extends BaseController
@@ -25,6 +26,7 @@ final class ProfilController extends BaseController
             'peserta' => $peserta,
             'permohonan' => $pesertaId > 0 ? FotoRequest::menungguPeserta($pesertaId) : null,
             'riwayatFoto' => $pesertaId > 0 ? FotoRequest::riwayatPeserta($pesertaId) : [],
+            'rekapPresensi' => $pesertaId > 0 ? Presensi::rekapPeserta($pesertaId, 10) : null,
         ]);
     }
 }

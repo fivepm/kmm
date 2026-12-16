@@ -40,6 +40,26 @@
     return Promise.resolve();
   }
 
+  function showLoginSuccess(redirectUrl, message) {
+    if (typeof window.Swal === 'undefined') {
+      window.location.href = redirectUrl;
+      return;
+    }
+
+    window.Swal.fire({
+      icon: 'success',
+      title: 'Berhasil Masuk',
+      text: message || 'Mengalihkan ke halaman utama...',
+      timer: 1300,
+      timerProgressBar: true,
+      showConfirmButton: false,
+      allowOutsideClick: false,
+      allowEscapeKey: false
+    }).then(function () {
+      window.location.href = redirectUrl;
+    });
+  }
+
   function setScanStatus(text) {
     if (scanStatus) {
       scanStatus.textContent = text || '';
@@ -185,7 +205,7 @@
         }
         if (data.redirect) {
           await stopCamera();
-          window.location.href = data.redirect;
+          showLoginSuccess(data.redirect, data.message);
           return;
         }
       }
@@ -305,7 +325,7 @@
         var data = await response.json();
 
         if (response.ok && data.status === 'success') {
-          window.location.href = data.redirect || '/dashboard';
+          showLoginSuccess(data.redirect || '/dashboard', data.message);
           return;
         }
 
@@ -398,7 +418,7 @@
         var data = await response.json();
 
         if (response.ok && data.status === 'success') {
-          window.location.href = data.redirect || '/dashboard';
+          showLoginSuccess(data.redirect || '/dashboard', data.message);
           return;
         }
 

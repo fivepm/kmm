@@ -11,6 +11,7 @@ use App\Models\FotoRequest;
 use App\Models\KategoriUsia;
 use App\Models\Kelompok;
 use App\Models\Peserta;
+use App\Models\Presensi;
 use App\Services\Access;
 use App\Services\AccessDeniedException;
 use App\Services\PesertaService;
@@ -123,6 +124,7 @@ final class PesertaController extends BaseController
             'bisaUbah' => Access::canPrincipal($principal, 'peserta', 'U'),
             'bisaQr' => Access::canPrincipal($principal, 'peserta', 'U'),
             'permohonan' => FotoRequest::menungguPeserta($id),
+            'rekapPresensi' => Presensi::rekapPeserta($id),
         ]);
     }
 

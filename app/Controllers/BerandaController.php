@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Core\Config;
 use App\Core\Request;
 use App\Core\Response;
+use App\Models\Event;
 
 /**
  * Beranda peserta (layout navbar bawah). Bukan modul data peserta.
@@ -15,7 +16,9 @@ final class BerandaController extends BaseController
 {
     public function beranda(Request $request): Response
     {
-        $this->requirePrincipal();
+        $principal = $this->requirePrincipal();
+        $pesertaId = (int) ($principal['id'] ?? 0);
+        $kelompokId = (int) ($principal['kelompok_id'] ?? 0);
 
         $modules = Config::get('modules', []);
         $routes = [
@@ -39,6 +42,7 @@ final class BerandaController extends BaseController
         return $this->render($request, 'peserta/beranda', [
             'pageTitle' => 'Beranda',
             'quickLinks' => $quickLinks,
+            'eventMendatang' => Event::mendatangUntukPeserta($kelompokId, $pesertaId, 5),
         ], 'layouts/app_bottom_nav');
     }
 }

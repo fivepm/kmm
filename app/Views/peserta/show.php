@@ -154,4 +154,48 @@ $tanggal = static function (mixed $nilai): string {
             </form>
         <?php endif; ?>
     </section>
+
+    <?php
+    $rekap = $rekapPresensi['ringkas'] ?? ['hadir' => 0, 'terlambat' => 0, 'izin' => 0, 'alpa' => 0, 'total' => 0];
+    $riwayatPresensi = $rekapPresensi['riwayat'] ?? [];
+    ?>
+    <section class="card space-y-4">
+        <div class="flex items-center justify-between">
+            <h3 class="font-heading text-base font-semibold">Rekap presensi</h3>
+            <span class="text-xs text-[var(--color-muted-foreground)]"><?= e((string) $rekap['total']) ?> catatan</span>
+        </div>
+        <div class="grid grid-cols-4 gap-3 text-center text-sm">
+            <div class="rounded-lg bg-muted/60 p-2.5">
+                <p class="text-xs text-[var(--color-muted-foreground)]">Hadir</p>
+                <p class="font-heading text-lg font-bold text-emerald-600"><?= e((string) $rekap['hadir']) ?></p>
+            </div>
+            <div class="rounded-lg bg-muted/60 p-2.5">
+                <p class="text-xs text-[var(--color-muted-foreground)]">Terlambat</p>
+                <p class="font-heading text-lg font-bold text-amber-600"><?= e((string) $rekap['terlambat']) ?></p>
+            </div>
+            <div class="rounded-lg bg-muted/60 p-2.5">
+                <p class="text-xs text-[var(--color-muted-foreground)]">Izin</p>
+                <p class="font-heading text-lg font-bold text-sky-600"><?= e((string) $rekap['izin']) ?></p>
+            </div>
+            <div class="rounded-lg bg-muted/60 p-2.5">
+                <p class="text-xs text-[var(--color-muted-foreground)]">Alpa</p>
+                <p class="font-heading text-lg font-bold text-rose-600"><?= e((string) $rekap['alpa']) ?></p>
+            </div>
+        </div>
+        <?php if ($riwayatPresensi !== []): ?>
+            <div class="divide-y divide-border text-sm">
+                <?php foreach (array_slice($riwayatPresensi, 0, 10) as $pr): ?>
+                    <div class="flex items-center justify-between py-2">
+                        <div>
+                            <p class="font-medium"><?= e((string) $pr['event_judul']) ?></p>
+                            <p class="text-xs text-[var(--color-muted-foreground)]">
+                                <?= e((string) $pr['sesi_nama']) ?> · <?= e(date('d M Y H:i', strtotime((string) $pr['sesi_mulai_at']))) ?>
+                            </p>
+                        </div>
+                        <span class="badge-muted uppercase"><?= e((string) $pr['status']) ?></span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
 </div>
