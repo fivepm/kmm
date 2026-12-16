@@ -23,6 +23,8 @@
 !/storage/uploads/notulensi/.gitkeep
 /storage/uploads/bukti/*
 !/storage/uploads/bukti/.gitkeep
+/storage/backups/*
+!/storage/backups/.gitkeep
 .phpunit.cache/
 .DS_Store
 Thumbs.db

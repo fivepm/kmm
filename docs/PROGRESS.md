@@ -1,10 +1,10 @@
 # PROGRESS
 
 ## Status saat ini
-- Fase selesai: Fase 5 — Sekretariat (Notulensi & PDF) dan Keuangan (Kas Desa, Shodaqoh Kas, Tabungan, Log Aktivitas) (16 Desember 2026)
-- Fase berikutnya: Fase 6 — WhatsApp & Passkey WebAuthn (PRD 13)
-- Commit terakhir: `350166a` — `feat(fase-5): notulensi pdf, kas desa, shodaqoh kas, tabungan, log aktivitas, dan qr profil peserta` (sebelum pembaruan PROGRESS.md ini)
-- Verifikasi terakhir: `php tests/run.php` lulus **54/54**; `php vendor/bin/phinx migrate -e development` sukses.
+- Fase selesai: Fase 6 — Passkey WebAuthn & Penyempurnaan Rilis (16 Desember 2026)
+- Fase berikutnya: Fase 7 — Notifikasi WhatsApp (PRD 6.11, 13)
+- Commit terakhir: `(lihat git log)` — Fase 6 selesai (Bagian A & B)
+- Verifikasi terakhir: `php tests/run.php` lulus **60/60**; `php vendor/bin/phinx migrate -e development` sukses.
 
 ## Riwayat fase
 - Fase 1 (16 Desember 2026): Struktur PHP native, 25 migrasi awal, `KetuaSeeder`, autentikasi QR + PIN, matriks hak akses, middleware, `Scope`, `AuditLog::catat()`, layout sidebar/navbar peserta, dan runner tes.
@@ -12,6 +12,7 @@
 - Fase 3 (16 Desember 2026): Pengajian Rutin, Presensi QR (`html5-qrcode` + SweetAlert2), Perizinan pengajian rutin, cron alpa `bin/presensi-tutup.php`, dan navbar bawah peserta.
 - Fase 4 (16 Desember 2026): Event Besar, multi-sesi presensi, Form Builder ala Google Form, form respons + shodaqoh event, konfirmasi shodaqoh bendahara, rekap, dan ekspor CSV aman.
 - Fase 5 (16 Desember 2026): Kas Desa (`cash`/`saldo`, soft delete `dihapus_at`, ekspor CSV aman), Shodaqoh Kas (input langsung & konfirmasi idempoten ke kas), Tabungan Peserta (`SELECT ... FOR UPDATE` anti-negatif, pencarian minimal), Notulensi + daftar hadir + lampiran dokumen privat + ekspor PDF Dompdf (kop surat & TTD), Log Aktivitas (`ketua_desa`), dan tombol Tampilkan QR di profil peserta.
+- Fase 6 (16 Desember 2026): Passkey WebAuthn (`lbuchs/webauthn`), login langsung tanpa QR/PIN, pencabutan passkey saat reset PIN/regenerasi QR, PWA (`manifest.webmanifest` + `sw.js` minimal), header keamanan & CSP, pembersihan `login_attempts`, cadangan database (`bin/backup.php`), `docs/DEPLOY.md`, serta tes matriks hak akses semua route dan IDOR.
 
 ## Peta kode
 *(Berdasarkan graf kode `graphify-out/graph.json`: 2.693 node, 7.149 edge, 198 komunitas)*
@@ -37,7 +38,11 @@
   - Akses peserta ke `shodaqoh_kas` dihapus (`permissions.php` diset `-`, rute `/shodaqoh` memakai `auth:user`); shodaqoh kas dikelola bendahara (`CRU`) dan dipantau `ketua_desa` (`R`).
   - Halaman profil peserta menyediakan tombol **Tampilkan QR** (`/profil/qr`) memakai token QR mentah yang disimpan sementara di sesi PHP (`Session::put('peserta_qr_raw')` saat login QR; tidak disimpan di DB atau log).
   - Ekspor Notulensi memakai `dompdf/dompdf` (`^3.1`) dengan kop surat, daftar hadir terstruktur (`notulensi_hadir`, migrasi `20261216000027`), dan blok TTD Ketua KMM Desa & Sekretaris.
-  - Lampiran notulensi mendukung gambar (`jpg`, `png`, `webp`), `pdf`, dan dokumen Office (`doc`, `docx`, `xls`, `xlsx`, `ppt`, `pptx`, `txt`) maks 5 MB.
+  - **Fase 6:**
+  - Layanan WhatsApp (`WaQueue`, `WaGateway`, `WaTemplate`, menu Notifikasi WhatsApp, `bin/wa-kirim.php`, `bin/wa-pengingat.php`) **dipindahkan ke Fase 7** karena penyedia gateway WhatsApp belum ditentukan.
+  - Role `pembina_desa` dan `pembina_kelompok` tetap read-only murni (`403` pada seluruh `POST` kecuali `/auth/logout`), termasuk tidak dapat mendaftarkan/menghapus passkey.
+  - Reset PIN dan regenerasi QR (akun maupun peserta) mencabut seluruh passkey akun terkait dan mencatatnya ke `audit_logs`.
+  - Kebijakan CSP tetap mengizinkan `'unsafe-inline'` pada `script-src`/`style-src` agar skrip inline di view Fase 2–5, Cropper.js, SweetAlert2, dan `html5-qrcode` berjalan tanpa regresi, sambil membatasi seluruh sumber ke `'self'`.
 
 ## Migrasi dan data
 - `db/migrations/`: 27 file (`20261216000001_create_desa.php` s.d. `20261216000024_create_wa_template.php`, `000025_alter_users_pin_nullable.php`, `000026_alter_event_form_fields_google_form.php`, `000027_create_notulensi_hadir.php`).
@@ -59,7 +64,7 @@ php tests/run.php
 ## Masalah diketahui dan utang teknis
 - **Audit graf kode (`graphify`):** seluruh endpoint tulis (`POST`) melewati `CsrfMiddleware`, `ReadOnlyPembinaMiddleware`, `auth`/`auth:user`, dan `can:<resource>,<ability>`; seluruh service penulis Fase 1–5 memanggil `AuditLog::catat()` di dalam `Database::transaction()` tanpa data rahasia.
 - Uji kamera langsung (`html5-qrcode`), Cropper.js 3:4, Form Builder dinamis, dan SweetAlert2 di browser belum terotomasi.
-- Modul WhatsApp (`WaQueue`, `WaGateway`, `WaTemplate`, `bin/wa-kirim.php`, `bin/wa-pengingat.php`) dan Passkey WebAuthn masih placeholder/belum dibuat.
+- Modul WhatsApp (`WaQueue`, `WaGateway`, `WaTemplate`, `bin/wa-kirim.php`, `bin/wa-pengingat.php`) ditunda ke Fase 7.
 
 ## Fase berikutnya
-1. **Fase 6 — WhatsApp & Passkey WebAuthn** (PRD 5.3, 6.11, 13; `DATABASE.md` tabel 5, 20, 21): `WaQueue::tambah()`, `WaGateway` adapter, `WaTemplate` + `WaTemplateSeeder`, menu Notifikasi WhatsApp (`ketua_desa`), skrip cron `bin/wa-kirim.php` dan `bin/wa-pengingat.php`, serta pendaftaran/login Passkey (WebAuthn).
+1. **Fase 7 — Notifikasi WhatsApp** (PRD 6.11, 13; `DATABASE.md` tabel 20, 21): `WaQueue::tambah()`, `WaGateway` adapter sesuai penyedia terpilih, `WaTemplate` + `WaTemplateSeeder`, menu Notifikasi WhatsApp (`ketua_desa`), dan skrip cron `bin/wa-kirim.php` + `bin/wa-pengingat.php`.
