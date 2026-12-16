@@ -89,8 +89,23 @@ final class PesertaService
             $data['foto_path'] = $fotoBaru;
         }
 
+        $auditLama = [];
+        $auditBaru = [];
+        foreach (self::KOLOM_AUDIT as $kolom) {
+            $nilaiLama = $lama[$kolom] ?? null;
+            $nilaiBaru = $data[$kolom] ?? null;
+            if (in_array($kolom, ['kelompok_id', 'aktif'], true)) {
+                $nilaiLama = $nilaiLama !== null ? (int) $nilaiLama : null;
+                $nilaiBaru = $nilaiBaru !== null ? (int) $nilaiBaru : null;
+            }
+            if ($nilaiLama !== $nilaiBaru) {
+                $auditLama[$kolom] = $nilaiLama;
+                $auditBaru[$kolom] = $nilaiBaru;
+            }
+        }
+
         try {
-            Database::transaction(function () use ($id, $data, $lama, $principal, $request): void {
+            Database::transaction(function () use ($id, $data, $auditLama, $auditBaru, $principal, $request): void {
                 Peserta::ubah($id, $data);
 
                 AuditLog::catat(
@@ -100,8 +115,8 @@ final class PesertaService
                     'update',
                     'peserta',
                     $id,
-                    $this->untukAudit($lama),
-                    $this->untukAudit($data),
+                    $auditLama === [] ? null : $auditLama,
+                    $auditBaru === [] ? null : $auditBaru,
                     'Ubah data peserta ' . $data['nama'],
                     $request->ip(),
                     $request->userAgent()
