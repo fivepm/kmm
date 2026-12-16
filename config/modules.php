@@ -117,7 +117,7 @@ return [
         'phase' => 2,
         'icon' => 'qr-code',
         'description' => 'Unggah dan kelola gambar QRIS untuk pembayaran shodaqoh.',
-        'items' => ['Unggah gambar QRIS', 'Ganti atau hapus QRIS'],
+        'items' => ['Unggah gambar QRIS', 'Ganti QRIS'],
     ],
     '/wa/template' => [
         'title' => 'Template Pesan',
