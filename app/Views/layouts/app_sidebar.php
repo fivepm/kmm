@@ -22,6 +22,8 @@ $userName = (string) ($principal['nama'] ?? '');
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e($csrfToken ?? '') ?>">
     <meta name="theme-color" content="#7C3AED">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
     <title><?= e($pageTitle) ?> — <?= e($appName) ?></title>
     <script>
         (function () {

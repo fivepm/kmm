@@ -186,6 +186,16 @@
     });
   }
 
+  function initPwa() {
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function () {
+          // abaikan bila registrasi gagal (mis. HTTP non-localhost)
+        });
+      });
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
     initSidebar();
@@ -193,5 +203,6 @@
     initFlash();
     initLogoutForms();
     initConfirmForms();
+    initPwa();
   });
 })();
