@@ -26,3 +26,4 @@
 .phpunit.cache/
 .DS_Store
 Thumbs.db
+/graphify-out/

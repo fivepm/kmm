@@ -74,6 +74,30 @@ declare(strict_types=1);
         </form>
     </div>
 
+    <div id="buat-pin-panel" class="hidden space-y-4">
+        <div>
+            <span class="step-chip">
+                <?= icon_svg('key-round', 'h-3.5 w-3.5') ?>
+                Login pertama
+            </span>
+            <h2 class="mt-3 font-heading text-xl font-semibold">Buat PIN Baru</h2>
+            <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">QR dikenali. Buat PIN 6 digit untuk masuk. PIN ini yang Anda pakai pada login berikutnya.</p>
+        </div>
+        <form id="buat-pin-form" class="space-y-3" novalidate>
+            <div>
+                <label for="buat-pin-input" class="label">PIN baru</label>
+                <input id="buat-pin-input" name="pin" type="password" inputmode="numeric" pattern="\d{6}" minlength="6" maxlength="6" autocomplete="new-password" class="pin-input" placeholder="••••••" required>
+            </div>
+            <div>
+                <label for="buat-pin-confirm" class="label">Ulangi PIN baru</label>
+                <input id="buat-pin-confirm" name="pin_konfirmasi" type="password" inputmode="numeric" pattern="\d{6}" minlength="6" maxlength="6" autocomplete="new-password" class="pin-input" placeholder="••••••" required>
+            </div>
+            <p id="buat-pin-status" class="min-h-[24px] text-sm text-destructive" aria-live="polite"></p>
+            <button type="submit" class="btn-primary w-full">Simpan PIN &amp; Masuk</button>
+            <button type="button" id="btn-back-scan-3" class="btn-ghost w-full">Kembali ke Scan QR</button>
+        </form>
+    </div>
+
     <div id="locked-panel" class="hidden space-y-4 text-center">
         <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive-soft text-destructive">
             <?= icon_svg('lock', 'h-7 w-7') ?>

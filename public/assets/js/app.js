@@ -150,11 +150,48 @@
     });
   }
 
+  function initConfirmForms() {
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+      form.addEventListener('submit', function (event) {
+        if (form.dataset.confirmed === '1') {
+          return;
+        }
+
+        if (typeof window.Swal === 'undefined') {
+          form.dataset.confirmed = '1';
+          return;
+        }
+
+        event.preventDefault();
+
+        window.Swal.fire({
+          icon: 'question',
+          title: form.getAttribute('data-confirm-title') || 'Lanjutkan aksi ini?',
+          text: form.getAttribute('data-confirm-text') || '',
+          showCancelButton: true,
+          confirmButtonText: form.getAttribute('data-confirm-button') || 'Ya, lanjutkan',
+          cancelButtonText: 'Batal',
+          reverseButtons: true
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            form.dataset.confirmed = '1';
+            if (typeof form.requestSubmit === 'function') {
+              form.requestSubmit();
+            } else {
+              form.submit();
+            }
+          }
+        });
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
     initSidebar();
     initAccordion();
     initFlash();
     initLogoutForms();
+    initConfirmForms();
   });
 })();

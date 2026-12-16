@@ -32,6 +32,20 @@ final class Response
         return new self($status, ['Location' => $location], '');
     }
 
+    /**
+     * Respons berkas biner (foto, logo, QRIS) dari storage privat.
+     *
+     * @param array<string, string> $headers
+     */
+    public static function file(string $body, string $contentType, int $status = 200, array $headers = []): self
+    {
+        return new self($status, array_merge([
+            'Content-Type' => $contentType,
+            'Content-Length' => (string) strlen($body),
+            'X-Content-Type-Options' => 'nosniff',
+        ], $headers), $body);
+    }
+
     public function status(): int
     {
         return $this->status;

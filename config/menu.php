@@ -16,6 +16,7 @@ return [
         'children' => [
             ['label' => 'Kelompok', 'route' => '/kelompok', 'resource' => 'kelompok', 'ability' => 'R'],
             ['label' => 'Peserta', 'route' => '/peserta', 'resource' => 'peserta', 'ability' => 'R'],
+            ['label' => 'Permohonan Foto', 'route' => '/foto', 'resource' => 'foto_peserta', 'ability' => 'R'],
             ['label' => 'Kategori Usia', 'route' => '/kategori-usia', 'resource' => 'kategori_usia', 'ability' => 'R'],
             ['label' => 'Akun', 'route' => '/akun', 'resource' => 'akun', 'ability' => 'R'],
         ],

@@ -2,9 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Controllers\AkunController;
 use App\Controllers\AuthController;
+use App\Controllers\BerandaController;
 use App\Controllers\DashboardController;
+use App\Controllers\FotoController;
+use App\Controllers\FotoRequestController;
 use App\Controllers\HomeController;
+use App\Controllers\KategoriUsiaController;
+use App\Controllers\KelompokController;
+use App\Controllers\PengaturanController;
 use App\Controllers\PesertaController;
 use App\Controllers\PlaceholderController;
 use App\Controllers\ProfilController;
@@ -16,18 +23,69 @@ return static function (Router $router): void {
     $router->get('/login', [AuthController::class, 'showLogin'], ['guest']);
     $router->post('/auth/qr', [AuthController::class, 'qr'], ['guest']);
     $router->post('/auth/pin', [AuthController::class, 'pin'], ['guest']);
+    $router->post('/auth/pin-baru', [AuthController::class, 'buatPin'], ['guest']);
     $router->get('/auth/pin', [AuthController::class, 'showPin'], ['guest']);
     $router->post('/auth/logout', [AuthController::class, 'logout'], ['auth'], ['allow_pembina_write' => true]);
 
     $router->get('/dashboard', [DashboardController::class, 'index'], ['auth:user']);
-    $router->get('/beranda', [PesertaController::class, 'beranda'], ['auth:peserta']);
+    $router->get('/beranda', [BerandaController::class, 'beranda'], ['auth:peserta']);
+
+    // Data master: kelompok
+    $router->get('/kelompok', [KelompokController::class, 'index'], ['auth:user', 'can:kelompok,R']);
+    $router->get('/kelompok/tambah', [KelompokController::class, 'create'], ['auth:user', 'can:kelompok,C']);
+    $router->post('/kelompok', [KelompokController::class, 'store'], ['auth:user', 'can:kelompok,C']);
+    $router->get('/kelompok/{id}/ubah', [KelompokController::class, 'edit'], ['auth:user', 'can:kelompok,U']);
+    $router->post('/kelompok/{id}', [KelompokController::class, 'update'], ['auth:user', 'can:kelompok,U']);
+    $router->post('/kelompok/{id}/aktif', [KelompokController::class, 'toggle'], ['auth:user', 'can:kelompok,U']);
+
+    // Data master: kategori usia
+    $router->get('/kategori-usia', [KategoriUsiaController::class, 'index'], ['auth:user', 'can:kategori_usia,R']);
+    $router->get('/kategori-usia/tambah', [KategoriUsiaController::class, 'create'], ['auth:user', 'can:kategori_usia,C']);
+    $router->post('/kategori-usia', [KategoriUsiaController::class, 'store'], ['auth:user', 'can:kategori_usia,C']);
+    $router->get('/kategori-usia/{id}/ubah', [KategoriUsiaController::class, 'edit'], ['auth:user', 'can:kategori_usia,U']);
+    $router->post('/kategori-usia/{id}', [KategoriUsiaController::class, 'update'], ['auth:user', 'can:kategori_usia,U']);
+    $router->post('/kategori-usia/{id}/aktif', [KategoriUsiaController::class, 'toggle'], ['auth:user', 'can:kategori_usia,U']);
+
+    // Data master: peserta (rute statis sebelum rute berparameter)
+    $router->get('/peserta', [PesertaController::class, 'index'], ['auth:user', 'can:peserta,R']);
+    $router->get('/peserta/tambah', [PesertaController::class, 'create'], ['auth:user', 'can:peserta,C']);
+    $router->post('/peserta', [PesertaController::class, 'store'], ['auth:user', 'can:peserta,C']);
+    $router->post('/peserta/qr-massal', [PesertaController::class, 'regenerasiMassal'], ['auth:user', 'can:peserta,U']);
+    $router->get('/peserta/{id}', [PesertaController::class, 'show'], ['auth:user', 'can:peserta,R']);
+    $router->get('/peserta/{id}/ubah', [PesertaController::class, 'edit'], ['auth:user', 'can:peserta,U']);
+    $router->get('/peserta/{id}/qr', [PesertaController::class, 'qr'], ['auth:user', 'can:peserta,U']);
+    $router->post('/peserta/{id}/qr', [PesertaController::class, 'regenerasi'], ['auth:user', 'can:peserta,U']);
+    $router->post('/peserta/{id}', [PesertaController::class, 'update'], ['auth:user', 'can:peserta,U']);
+    $router->post('/peserta/{id}/aktif', [PesertaController::class, 'toggle'], ['auth:user', 'can:peserta,U']);
+    $router->get('/peserta/{id}/foto', [FotoController::class, 'peserta'], ['auth']);
+
+    // Foto peserta: permohonan pergantian foto
+    $router->get('/foto', [FotoRequestController::class, 'index'], ['auth', 'can:foto_peserta,R']);
+    $router->post('/foto', [FotoRequestController::class, 'submit'], ['auth', 'can:foto_peserta,C']);
+    $router->get('/foto/{id}/berkas', [FotoController::class, 'permohonan'], ['auth', 'can:foto_peserta,U']);
+    $router->post('/foto/{id}/setujui', [FotoRequestController::class, 'setujui'], ['auth', 'can:foto_peserta,U']);
+    $router->post('/foto/{id}/tolak', [FotoRequestController::class, 'tolak'], ['auth', 'can:foto_peserta,U']);
+
+    // Data master: akun non-peserta
+    $router->get('/akun', [AkunController::class, 'index'], ['auth:user', 'can:akun,R']);
+    $router->get('/akun/tambah', [AkunController::class, 'create'], ['auth:user', 'can:akun,C']);
+    $router->post('/akun', [AkunController::class, 'store'], ['auth:user', 'can:akun,C']);
+    $router->get('/akun/{id}/ubah', [AkunController::class, 'edit'], ['auth:user', 'can:akun,U']);
+    $router->post('/akun/{id}', [AkunController::class, 'update'], ['auth:user', 'can:akun,U']);
+    $router->post('/akun/{id}/aktif', [AkunController::class, 'toggle'], ['auth:user', 'can:akun,U']);
+    $router->post('/akun/{id}/reset-pin', [AkunController::class, 'resetPin'], ['auth:user', 'can:akun,U']);
+    $router->post('/akun/{id}/qr', [AkunController::class, 'regenerasiQr'], ['auth:user', 'can:akun,U']);
+
+    // Pengaturan situs
+    $router->get('/pengaturan/situs', [PengaturanController::class, 'situs'], ['auth', 'can:pengaturan_situs,R']);
+    $router->post('/pengaturan/situs/nama', [PengaturanController::class, 'simpanNama'], ['auth', 'can:pengaturan_situs,U']);
+    $router->post('/pengaturan/situs/logo', [PengaturanController::class, 'simpanLogo'], ['auth', 'can:pengaturan_situs,U']);
+    $router->get('/pengaturan/qris', [PengaturanController::class, 'qris'], ['auth', 'can:pengaturan_situs,R']);
+    $router->post('/pengaturan/qris', [PengaturanController::class, 'simpanQris'], ['auth', 'can:pengaturan_situs,U']);
+    $router->get('/logo', [PengaturanController::class, 'logo']);
+    $router->get('/qris/gambar', [FotoController::class, 'qris'], ['auth', 'can:pengaturan_situs,R']);
 
     // Halaman placeholder modul fase berikutnya, tetap dijaga middleware role.
-    $router->get('/kelompok', [PlaceholderController::class, 'show'], ['auth:user', 'can:kelompok,R']);
-    $router->get('/peserta', [PlaceholderController::class, 'show'], ['auth:user', 'can:peserta,R']);
-    $router->get('/kategori-usia', [PlaceholderController::class, 'show'], ['auth:user', 'can:kategori_usia,R']);
-    $router->get('/akun', [PlaceholderController::class, 'show'], ['auth:user', 'can:akun,R']);
-
     $router->get('/event/rutin', [PlaceholderController::class, 'show'], ['auth:user', 'can:event,R']);
     $router->get('/event/besar', [PlaceholderController::class, 'show'], ['auth:user', 'can:event,R']);
     $router->get('/presensi', [PlaceholderController::class, 'show'], ['auth:user', 'can:presensi,R']);
@@ -40,8 +98,6 @@ return static function (Router $router): void {
     $router->get('/tabungan', [PlaceholderController::class, 'show'], ['auth', 'can:tabungan,R']);
     $router->get('/shodaqoh', [PlaceholderController::class, 'show'], ['auth', 'can:shodaqoh_kas,R']);
 
-    $router->get('/pengaturan/situs', [PlaceholderController::class, 'show'], ['auth', 'can:pengaturan_situs,R']);
-    $router->get('/pengaturan/qris', [PlaceholderController::class, 'show'], ['auth', 'can:pengaturan_situs,R']);
     $router->get('/wa/template', [PlaceholderController::class, 'show'], ['auth:user', 'can:wa,R']);
     $router->get('/wa/riwayat', [PlaceholderController::class, 'show'], ['auth:user', 'can:wa,R']);
     $router->get('/wa/pengaturan', [PlaceholderController::class, 'show'], ['auth:user', 'can:wa,R']);

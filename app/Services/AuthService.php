@@ -89,11 +89,15 @@ final class AuthService
                 'expires_at' => time() + (int) Config::get('auth.pending_ttl', 300),
             ]);
 
+            $belumPunyaPin = $user['pin_hash'] === null || (string) $user['pin_hash'] === '';
+
             return [
                 'ok' => true,
                 'code' => 'qr_valid',
-                'message' => 'QR valid. Masukkan PIN Anda.',
-                'next' => 'pin',
+                'message' => $belumPunyaPin
+                    ? 'QR valid. Buat PIN Anda untuk masuk pertama kali.'
+                    : 'QR valid. Masukkan PIN Anda.',
+                'next' => $belumPunyaPin ? 'buat_pin' : 'pin',
             ];
         }
 
@@ -132,6 +136,15 @@ final class AuthService
         if ($user === null || (int) $user['aktif'] !== 1 || !User::hasValidScope($user)) {
             Session::forget($pendingKey);
             return $this->error('qr_invalid', 'QR tidak dikenali atau akun tidak aktif.');
+        }
+
+        if ($user['pin_hash'] === null || (string) $user['pin_hash'] === '') {
+            return [
+                'ok' => false,
+                'code' => 'pin_belum_dibuat',
+                'message' => 'Akun ini belum memiliki PIN. Buat PIN terlebih dahulu.',
+                'next' => 'buat_pin',
+            ];
         }
 
         $nowTs = time();
@@ -203,6 +216,86 @@ final class AuthService
             'ok' => true,
             'code' => 'login',
             'message' => 'Login berhasil.',
+            'next' => 'dashboard',
+            'redirect' => '/dashboard',
+        ];
+    }
+
+    /**
+     * PIN dibuat sendiri oleh pengguna saat login pertama (setelah QR valid)
+     * atau setelah ketua desa mereset PIN.
+     *
+     * @return array<string, mixed>
+     */
+    public function buatPin(string $pin, string $konfirmasi, Request $request): array
+    {
+        $ip = $request->ip();
+        $pendingKey = (string) Config::get('auth.pending_key', '_auth_pending');
+        $pending = Session::get($pendingKey);
+
+        if (!is_array($pending) || !isset($pending['user_id'], $pending['expires_at'], $pending['qr_hash'])) {
+            return $this->error('pending_expired', 'Sesi login kedaluwarsa. Silakan pindai QR kembali.');
+        }
+
+        if (time() > (int) $pending['expires_at']) {
+            Session::forget($pendingKey);
+            return $this->error('pending_expired', 'Sesi login kedaluwarsa. Silakan pindai QR kembali.');
+        }
+
+        $pinLength = (int) Config::get('auth.pin_length', 6);
+        if (preg_match('/^\d{' . $pinLength . '}$/', $pin) !== 1) {
+            return $this->error('pin_format', 'PIN harus ' . $pinLength . ' digit angka.');
+        }
+
+        if ($pin !== $konfirmasi) {
+            return $this->error('pin_konfirmasi', 'Konfirmasi PIN tidak sama. Ulangi.');
+        }
+
+        if ($this->throttle->tooManyFailures($ip)) {
+            return $this->error('rate_limited', 'Terlalu banyak percobaan. Coba lagi beberapa saat lagi.');
+        }
+
+        $user = User::findById((int) $pending['user_id']);
+        if ($user === null || (int) $user['aktif'] !== 1 || !User::hasValidScope($user)) {
+            Session::forget($pendingKey);
+            return $this->error('qr_invalid', 'QR tidak dikenali atau akun tidak aktif.');
+        }
+
+        // Akun yang sudah punya PIN tidak boleh menimpanya hanya dengan QR.
+        if ($user['pin_hash'] !== null && (string) $user['pin_hash'] !== '') {
+            Session::forget($pendingKey);
+            return $this->error('pin_sudah_ada', 'Akun ini sudah memiliki PIN. Masukkan PIN Anda.');
+        }
+
+        $principal = Auth::fromUserRow($user);
+        $loginAt = date('Y-m-d H:i:s');
+
+        Database::transaction(function () use ($user, $pin, $ip, $pending, $request, $loginAt): void {
+            User::setPinHash((int) $user['id'], password_hash($pin, PASSWORD_DEFAULT));
+            User::markLoginSuccess((int) $user['id'], $loginAt);
+            LoginAttempt::record($ip, (string) $pending['qr_hash'], true);
+            AuditLog::catat(
+                'user',
+                (int) $user['id'],
+                'akun',
+                'pin.buat',
+                'users',
+                (int) $user['id'],
+                null,
+                ['pin_dibuat' => true],
+                'PIN dibuat sendiri oleh pengguna saat login',
+                $ip,
+                $request->userAgent()
+            );
+        });
+
+        Session::forget($pendingKey);
+        Auth::start($principal);
+
+        return [
+            'ok' => true,
+            'code' => 'login',
+            'message' => 'PIN berhasil dibuat. Selamat datang.',
             'next' => 'dashboard',
             'redirect' => '/dashboard',
         ];

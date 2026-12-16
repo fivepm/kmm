@@ -29,6 +29,10 @@ if (!html5Source) {
 }
 copy(html5Source, join(vendor, 'html5-qrcode', 'html5-qrcode.min.js'));
 
+const cropper = join(root, 'node_modules', 'cropperjs', 'dist');
+copy(join(cropper, 'cropper.min.js'), join(vendor, 'cropperjs', 'cropper.min.js'));
+copy(join(cropper, 'cropper.min.css'), join(vendor, 'cropperjs', 'cropper.min.css'));
+
 const fontFiles = [
   ['lexend', 'lexend-latin-400-normal.woff2'],
   ['lexend', 'lexend-latin-500-normal.woff2'],

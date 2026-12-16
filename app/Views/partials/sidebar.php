@@ -40,7 +40,13 @@ $desaLabel = $principal['desa_nama'] ?? null;
     <div class="brand-surface relative overflow-hidden border-b border-white/10">
         <div class="brand-pattern pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
         <div class="relative flex min-h-[76px] items-center gap-3 px-4 py-3">
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 font-heading text-lg font-bold text-white ring-1 ring-white/25" aria-hidden="true"><?= e($initial) ?></span>
+            <?php if (!empty($settings['logo_path'])): ?>
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/15 ring-1 ring-white/25">
+                    <img src="/logo?v=<?= e(substr(sha1((string) $settings['logo_path']), 0, 8)) ?>" alt="Logo <?= e($appName) ?>" class="h-full w-full object-contain p-1">
+                </span>
+            <?php else: ?>
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 font-heading text-lg font-bold text-white ring-1 ring-white/25" aria-hidden="true"><?= e($initial) ?></span>
+            <?php endif; ?>
             <div class="min-w-0">
                 <p class="truncate font-heading text-base font-bold leading-tight text-white"><?= e($appName) ?></p>
                 <p class="truncate text-xs text-white/70">Sistem Manajemen KMM</p>

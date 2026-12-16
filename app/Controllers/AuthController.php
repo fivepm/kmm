@@ -33,12 +33,14 @@ final class AuthController extends BaseController
         $result = $service->submitQr((string) $request->input('token', ''), $request);
 
         if ($result['ok']) {
-            if (($result['next'] ?? '') === 'pin') {
+            $next = (string) ($result['next'] ?? 'beranda');
+
+            if ($next === 'pin' || $next === 'buat_pin') {
                 return Response::json([
                     'status' => 'success',
                     'code' => 'qr_valid',
                     'message' => (string) $result['message'],
-                    'next' => 'pin',
+                    'next' => $next,
                 ]);
             }
 
@@ -56,6 +58,38 @@ final class AuthController extends BaseController
             'code' => (string) $result['code'],
             'message' => (string) $result['message'],
         ], $this->errorStatus((string) $result['code']));
+    }
+
+    public function buatPin(Request $request): Response
+    {
+        $service = new AuthService();
+        $result = $service->buatPin(
+            (string) $request->input('pin', ''),
+            (string) $request->input('pin_konfirmasi', ''),
+            $request
+        );
+
+        if ($result['ok']) {
+            return Response::json([
+                'status' => 'success',
+                'code' => 'login',
+                'message' => (string) $result['message'],
+                'next' => 'dashboard',
+                'redirect' => (string) ($result['redirect'] ?? '/dashboard'),
+            ]);
+        }
+
+        $payload = [
+            'status' => 'error',
+            'code' => (string) $result['code'],
+            'message' => (string) $result['message'],
+        ];
+
+        if (isset($result['next'])) {
+            $payload['next'] = (string) $result['next'];
+        }
+
+        return Response::json($payload, $this->errorStatus((string) $result['code']));
     }
 
     public function pin(Request $request): Response

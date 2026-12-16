@@ -42,7 +42,7 @@ Seeder membuat satu baris dari `.env` (`DESA_NAMA`).
 | role | ENUM('pembina_desa','pembina_kelompok','ketua_desa','sekretaris_desa','bendahara_desa','divisi_administrasi','divisi_presensi','ketua_kelompok') NOT NULL | |
 | desa_id | INT UNSIGNED FK desa.id | |
 | kelompok_id | INT UNSIGNED NULL FK kelompok.id | NULL = tingkat desa. Wajib terisi untuk `pembina_kelompok` dan `ketua_kelompok`, wajib NULL untuk role lain (validasi di aplikasi) |
-| pin_hash | VARCHAR(255) NOT NULL | `password_hash()` |
+| pin_hash | VARCHAR(255) NULL | `password_hash()`; NULL = PIN belum dibuat sendiri oleh pengguna (dibuat saat login pertama, dikosongkan lagi saat ketua desa mereset PIN) |
 | qr_token_hash | CHAR(64) NOT NULL | UNIQUE |
 | qr_version | INT UNSIGNED DEFAULT 1 | naik setiap regenerasi QR |
 | aktif | TINYINT(1) DEFAULT 1 | |

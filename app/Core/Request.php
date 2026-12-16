@@ -9,6 +9,9 @@ final class Request
     /** @var array<string, mixed>|null */
     private ?array $jsonCache = null;
 
+    /** @var array<string, string> */
+    private array $params = [];
+
     /**
      * @param array<string, mixed> $query
      * @param array<string, mixed> $post
@@ -88,7 +91,8 @@ final class Request
         array $input = [],
         array $headers = [],
         string $ip = '127.0.0.1',
-        string $userAgent = 'TestAgent'
+        string $userAgent = 'TestAgent',
+        array $files = []
     ): self {
         $method = strtoupper($method);
         $query = [];
@@ -102,7 +106,7 @@ final class Request
             $rawBody = json_encode($input, JSON_UNESCAPED_UNICODE) ?: '';
         }
 
-        return new self($method, $path, $query, $post, $headers, $rawBody, $ip, $userAgent);
+        return new self($method, $path, $query, $post, $headers, $rawBody, $ip, $userAgent, [], $files);
     }
 
     public static function normalizePath(string $path): string
@@ -119,6 +123,26 @@ final class Request
     public function path(): string
     {
         return $this->path;
+    }
+
+    /** @return array<string, string> */
+    public function params(): array
+    {
+        return $this->params;
+    }
+
+    public function param(string $key, mixed $default = null): mixed
+    {
+        return $this->params[$key] ?? $default;
+    }
+
+    /** @param array<string, string> $params */
+    public function withRouteParams(array $params): self
+    {
+        $clone = clone $this;
+        $clone->params = $params;
+
+        return $clone;
     }
 
     /** @return array<string, mixed> */

@@ -11,7 +11,12 @@ $home = $isPeserta ? '/beranda' : '/dashboard';
 <div class="space-y-6">
     <section class="card">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary font-heading text-xl font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e(inisial($nama)) ?></span>
+            <?php if ($isPeserta && is_array($peserta)): ?>
+                <img src="/peserta/<?= e((string) $peserta['id']) ?>/foto" alt="Foto <?= e($nama) ?>"
+                     class="h-24 w-[72px] shrink-0 self-center rounded-2xl border border-border object-cover sm:self-start" width="72" height="96">
+            <?php else: ?>
+                <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary font-heading text-xl font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e(inisial($nama)) ?></span>
+            <?php endif; ?>
             <div class="min-w-0 flex-1">
                 <p class="eyebrow">Profil</p>
                 <h1 class="mt-0.5 break-words font-heading text-2xl font-bold"><?= e($nama) ?></h1>
@@ -60,13 +65,29 @@ $home = $isPeserta ? '/beranda' : '/dashboard';
                 <div class="min-w-0 flex-1">
                     <h2 id="qr-profile-title" class="font-heading text-lg font-semibold">QR Pribadi</h2>
                     <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                        QR pribadi digunakan untuk login dan presensi. Tampilan QR akan tersedia pada fase Data Master.
-                        Jangan bagikan QR Anda kepada orang lain.
+                        QR pribadi digunakan untuk login dan presensi. QR hanya ditampilkan saat pengurus membuatkannya, karena sistem menyimpan hash untuk keamanan. Jangan bagikan QR Anda kepada orang lain.
                     </p>
-                    <div class="callout mt-4">
-                        <?= icon_svg('lock', 'mt-0.5 h-5 w-5 shrink-0') ?>
-                        <span>Permohonan pergantian foto dan QR tercetak akan tersedia pada Fase 2.</span>
-                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="foto-profile-title">
+            <div class="flex items-start gap-4">
+                <span class="icon-tile"><?= icon_svg('camera') ?></span>
+                <div class="min-w-0 flex-1">
+                    <h2 id="foto-profile-title" class="font-heading text-lg font-semibold">Foto Peserta</h2>
+                    <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
+                        Foto wajib berrasio 3:4. Ajukan pergantian foto bila foto saat ini tidak sesuai; foto lama tetap berlaku sampai disetujui pengurus.
+                    </p>
+
+                    <?php if ($permohonan !== null): ?>
+                        <div class="callout-warning mt-4">
+                            <?= icon_svg('clock', 'mt-0.5 h-5 w-5 shrink-0') ?>
+                            <span>Permohonan pergantian foto sedang menunggu persetujuan pengurus.</span>
+                        </div>
+                    <?php endif; ?>
+
+                    <a href="/foto" class="btn-secondary mt-4"><?= icon_svg('camera', 'h-4 w-4') ?>Buka Halaman Foto Saya</a>
                 </div>
             </div>
         </section>

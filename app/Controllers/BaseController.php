@@ -12,6 +12,7 @@ use App\Core\Response;
 use App\Core\View;
 use App\Models\Setting;
 use App\Services\Auth;
+use App\Services\ValidasiException;
 use RuntimeException;
 
 abstract class BaseController
@@ -64,5 +65,47 @@ abstract class BaseController
         }
 
         return $principal;
+    }
+
+    /** Respons 403 yang konsisten untuk HTML maupun JSON. */
+    protected function deny(Request $request, string $message = 'Anda tidak memiliki akses ke data ini.'): Response
+    {
+        if ($request->expectsJson()) {
+            return Response::json(['status' => 'error', 'code' => 'forbidden', 'message' => $message], 403);
+        }
+
+        return Response::html(View::errorPage(403, 'Akses Ditolak', $message), 403);
+    }
+
+    /** Respons 404 yang konsisten untuk HTML maupun JSON. */
+    protected function notFound(Request $request, string $message = 'Data tidak ditemukan.'): Response
+    {
+        if ($request->expectsJson()) {
+            return Response::json(['status' => 'error', 'code' => 'not_found', 'message' => $message], 404);
+        }
+
+        return Response::html(View::errorPage(404, 'Data Tidak Ditemukan', $message), 404);
+    }
+
+    protected function intParam(Request $request, string $name, int $default = 0): int
+    {
+        $value = $request->param($name, $default);
+
+        return is_scalar($value) && ctype_digit((string) $value) ? (int) $value : $default;
+    }
+
+    /** Validasi pada service melempar exception; pengguna melihat halaman 422. */
+    protected function validasiErrorResponse(Request $request, ValidasiException $exception): Response
+    {
+        if ($request->expectsJson()) {
+            return Response::json([
+                'status' => 'error',
+                'code' => 'validasi',
+                'message' => $exception->getMessage(),
+                'errors' => $exception->errors(),
+            ], 422);
+        }
+
+        return Response::html(View::errorPage(422, 'Data Tidak Valid', $exception->getMessage()), 422);
     }
 }

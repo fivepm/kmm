@@ -35,7 +35,13 @@ $initial = mb_strtoupper(mb_substr($appName, 0, 1));
     <div class="brand-surface sticky top-0 z-20 overflow-hidden shadow-sm">
         <div class="brand-pattern pointer-events-none absolute inset-0 opacity-50" aria-hidden="true"></div>
         <header class="relative mx-auto flex min-h-[68px] max-w-xl items-center gap-3 px-4 py-3">
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 font-heading text-base font-bold text-white ring-1 ring-white/25" aria-hidden="true"><?= e($initial) ?></span>
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/15 text-base font-bold text-white ring-1 ring-white/25" aria-hidden="true">
+                <?php if (!empty($settings['logo_path'])): ?>
+                    <img src="/logo?v=<?= e(substr(sha1((string) $settings['logo_path']), 0, 8)) ?>" alt="" class="h-full w-full object-contain p-1">
+                <?php else: ?>
+                    <?= e($initial) ?>
+                <?php endif; ?>
+            </span>
             <div class="min-w-0 flex-1">
                 <p class="truncate text-xs text-white/70"><?= e($appName) ?></p>
                 <h1 class="truncate font-heading text-lg font-bold text-white"><?= e($pageTitle) ?></h1>

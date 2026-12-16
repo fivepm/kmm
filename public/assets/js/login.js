@@ -6,6 +6,7 @@
 
   var scanPanel = document.getElementById('scan-panel');
   var pinPanel = document.getElementById('pin-panel');
+  var buatPinPanel = document.getElementById('buat-pin-panel');
   var lockedPanel = document.getElementById('locked-panel');
   var qrReaderEl = document.getElementById('qr-reader');
   var qrShell = document.querySelector('.qr-reader-shell');
@@ -17,6 +18,11 @@
   var pinInput = document.getElementById('pin-input');
   var pinStatus = document.getElementById('pin-status');
   var btnBackScan = document.getElementById('btn-back-scan');
+  var buatPinForm = document.getElementById('buat-pin-form');
+  var buatPinInput = document.getElementById('buat-pin-input');
+  var buatPinConfirm = document.getElementById('buat-pin-confirm');
+  var buatPinStatus = document.getElementById('buat-pin-status');
+  var btnBackScan3 = document.getElementById('btn-back-scan-3');
   var lockedMessage = document.getElementById('locked-message');
   var btnResetPin = document.getElementById('btn-reset-pin');
   var btnBackScan2 = document.getElementById('btn-back-scan-2');
@@ -54,7 +60,7 @@
   }
 
   function showPanel(panel) {
-    [scanPanel, pinPanel, lockedPanel].forEach(function (el) {
+    [scanPanel, pinPanel, buatPinPanel, lockedPanel].forEach(function (el) {
       if (el) {
         el.classList.add('hidden');
       }
@@ -151,9 +157,25 @@
       var data = await response.json();
 
       if (response.ok && data.status === 'success') {
-        if (data.next === 'pin') {
+        if (data.next === 'pin' || data.next === 'buat_pin') {
           await stopCamera();
           setScanStatus('');
+
+          if (data.next === 'buat_pin') {
+            showPanel(buatPinPanel);
+            if (buatPinInput) {
+              buatPinInput.value = '';
+              buatPinInput.focus();
+            }
+            if (buatPinConfirm) {
+              buatPinConfirm.value = '';
+            }
+            if (buatPinStatus) {
+              buatPinStatus.textContent = '';
+            }
+            return;
+          }
+
           showPanel(pinPanel);
           if (pinInput) {
             pinInput.value = '';
@@ -316,10 +338,113 @@
     });
   }
 
+  function maskDigits(el) {
+    if (!el) {
+      return;
+    }
+    el.addEventListener('input', function () {
+      var digits = el.value.replace(/\D/g, '').slice(0, 6);
+      if (el.value !== digits) {
+        el.value = digits;
+      }
+    });
+  }
+
+  maskDigits(buatPinInput);
+  maskDigits(buatPinConfirm);
+
+  if (buatPinForm) {
+    buatPinForm.addEventListener('submit', async function (event) {
+      event.preventDefault();
+
+      var pin = buatPinInput ? buatPinInput.value.trim() : '';
+      var konfirmasi = buatPinConfirm ? buatPinConfirm.value.trim() : '';
+
+      if (!/^\d{6}$/.test(pin)) {
+        if (buatPinStatus) {
+          buatPinStatus.textContent = 'PIN harus 6 digit angka.';
+        }
+        return;
+      }
+
+      if (pin !== konfirmasi) {
+        if (buatPinStatus) {
+          buatPinStatus.textContent = 'Konfirmasi PIN tidak sama. Ulangi.';
+        }
+        return;
+      }
+
+      if (buatPinStatus) {
+        buatPinStatus.textContent = '';
+      }
+
+      var submitBtn = buatPinForm.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+      }
+
+      try {
+        var response = await fetch('/auth/pin-baru', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-Token': csrfToken
+          },
+          body: JSON.stringify({ pin: pin, pin_konfirmasi: konfirmasi })
+        });
+        var data = await response.json();
+
+        if (response.ok && data.status === 'success') {
+          window.location.href = data.redirect || '/dashboard';
+          return;
+        }
+
+        if (data.code === 'pending_expired') {
+          showPanel(scanPanel);
+          setScanStatus(data.message || 'Silakan pindai QR kembali.');
+          return;
+        }
+
+        if (data.code === 'pin_sudah_ada') {
+          showPanel(pinPanel);
+          if (pinInput) {
+            pinInput.value = '';
+            pinInput.focus();
+          }
+          return;
+        }
+
+        if (buatPinStatus) {
+          buatPinStatus.textContent = data.message || 'PIN gagal dibuat.';
+        }
+      } catch (error) {
+        if (buatPinStatus) {
+          buatPinStatus.textContent = 'Terjadi kesalahan koneksi.';
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+        }
+      }
+    });
+  }
+
   function backToScan() {
     showPanel(scanPanel);
     if (pinInput) {
       pinInput.value = '';
+    }
+    if (buatPinInput) {
+      buatPinInput.value = '';
+    }
+    if (buatPinConfirm) {
+      buatPinConfirm.value = '';
+    }
+    if (buatPinStatus) {
+      buatPinStatus.textContent = '';
     }
     if (pinStatus) {
       pinStatus.textContent = '';
@@ -329,6 +454,10 @@
 
   if (btnBackScan) {
     btnBackScan.addEventListener('click', backToScan);
+  }
+
+  if (btnBackScan3) {
+    btnBackScan3.addEventListener('click', backToScan);
   }
 
   if (btnBackScan2) {

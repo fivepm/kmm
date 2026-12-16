@@ -31,12 +31,23 @@ use App\Core\Response;
 use App\Core\Router;
 use App\Core\Session;
 use App\Core\View;
+use App\Models\FotoRequest;
+use App\Models\KategoriUsia;
+use App\Models\Kelompok;
 use App\Models\LoginAttempt;
+use App\Models\Peserta;
+use App\Models\User;
 use App\Services\Access;
 use App\Services\AccessDeniedException as AccessDenied;
+use App\Services\AkunService;
 use App\Services\AuditLog;
 use App\Services\Auth;
+use App\Services\FotoRequestService;
+use App\Services\FotoService;
+use App\Services\PesertaService;
 use App\Services\Scope;
+use App\Services\UploadGambar;
+use App\Services\ValidasiException;
 
 final class TestEchoController
 {
@@ -350,11 +361,39 @@ function getHtml(string $path): Response
     return app()->handle(Request::create('GET', $path, [], ['Accept' => 'text/html'], '127.0.0.1', 'TestAgent/1.0'));
 }
 
+/** Membuat berkas JPEG sementara untuk pengujian unggah gambar. */
+function buatGambarUji(int $lebar, int $tinggi): string
+{
+    $gambar = imagecreatetruecolor($lebar, $tinggi);
+    $warna = imagecolorallocate($gambar, 120, 90, 200);
+    imagefilledrectangle($gambar, 0, 0, $lebar, $tinggi, $warna);
+
+    $path = (string) tempnam(sys_get_temp_dir(), 'kmm-uji-') . '.jpg';
+    imagejpeg($gambar, $path, 90);
+    imagedestroy($gambar);
+
+    return $path;
+}
+
+/**
+ * @return array{error: int, tmp_name: string, size: int, name: string, type: string}
+ */
+function fileUji(string $path): array
+{
+    return [
+        'error' => UPLOAD_ERR_OK,
+        'tmp_name' => $path,
+        'size' => (int) filesize($path),
+        'name' => basename($path),
+        'type' => 'image/jpeg',
+    ];
+}
+
 // ============================================================================
 // Tes
 // ============================================================================
 
-test('Migrasi: 24 tabel dibuat sesuai skema dan seluruh migrasi tercatat', function (): void {
+test('Migrasi: 24 tabel dan 25 migrasi tercatat sesuai skema', function (): void {
     $expectedTables = [
         'audit_logs',
         'desa',
@@ -392,7 +431,7 @@ test('Migrasi: 24 tabel dibuat sesuai skema dan seluruh migrasi tercatat', funct
     $migrationFiles = glob(dirname(__DIR__) . '/db/migrations/*.php') ?: [];
     $applied = (int) pdo()->query('SELECT COUNT(*) FROM phinxlog')->fetchColumn();
     assertSame(count($migrationFiles), $applied, 'Jumlah migrasi terpasang harus sama dengan file migrasi');
-    assertSame(24, $applied);
+    assertSame(25, $applied);
 
     $kasCols = pdo()->query('SHOW COLUMNS FROM kas_transaksi')->fetchAll(PDO::FETCH_COLUMN);
     assertTrue(in_array('bentuk', $kasCols, true), 'kas_transaksi harus punya kolom bentuk');
@@ -554,6 +593,7 @@ test('Middleware role: setiap role hanya bisa mengakses endpoint yang diizinkan'
             '/peserta',
             '/kategori-usia',
             '/akun',
+            '/foto',
             '/event/rutin',
             '/event/besar',
             '/presensi',
@@ -594,11 +634,11 @@ test('Middleware role: setiap role hanya bisa mengakses endpoint yang diizinkan'
 
         $allowedNonPeserta = [
             'pembina_desa' => [
-                '/dashboard', '/kelompok', '/peserta', '/kategori-usia', '/event/rutin', '/event/besar',
+                '/dashboard', '/kelompok', '/peserta', '/kategori-usia', '/foto', '/event/rutin', '/event/besar',
                 '/presensi', '/izin', '/profil', '/passkey',
             ],
             'pembina_kelompok' => [
-                '/dashboard', '/kelompok', '/peserta', '/kategori-usia', '/event/rutin', '/event/besar',
+                '/dashboard', '/kelompok', '/peserta', '/kategori-usia', '/foto', '/event/rutin', '/event/besar',
                 '/presensi', '/izin', '/profil', '/passkey',
             ],
             'ketua_desa' => array_merge(['/dashboard'], $resourcesRoutes),
@@ -609,14 +649,14 @@ test('Middleware role: setiap role hanya bisa mengakses endpoint yang diizinkan'
                 '/dashboard', '/event/rutin', '/event/besar', '/kas', '/tabungan', '/shodaqoh', '/profil', '/passkey',
             ],
             'divisi_administrasi' => [
-                '/dashboard', '/kelompok', '/peserta', '/kategori-usia', '/event/rutin', '/event/besar',
+                '/dashboard', '/kelompok', '/peserta', '/kategori-usia', '/foto', '/event/rutin', '/event/besar',
                 '/presensi', '/izin', '/profil', '/passkey',
             ],
             'divisi_presensi' => [
                 '/dashboard', '/event/rutin', '/event/besar', '/presensi', '/izin', '/profil', '/passkey',
             ],
             'ketua_kelompok' => [
-                '/dashboard', '/kelompok', '/peserta', '/kategori-usia', '/event/rutin', '/event/besar',
+                '/dashboard', '/kelompok', '/peserta', '/kategori-usia', '/foto', '/event/rutin', '/event/besar',
                 '/presensi', '/izin', '/profil', '/passkey',
             ],
         ];
@@ -651,7 +691,7 @@ test('Middleware role: setiap role hanya bisa mengakses endpoint yang diizinkan'
         // Peserta
         loginAsPeserta($peserta['id']);
         $allowedPeserta = [
-            '/beranda', '/event', '/izin', '/tabungan', '/shodaqoh',
+            '/beranda', '/event', '/izin', '/tabungan', '/shodaqoh', '/foto',
             '/pengaturan/situs', '/pengaturan/qris', '/profil', '/passkey',
         ];
         $allPesertaRoutes = array_unique(array_merge(
@@ -1212,6 +1252,9 @@ test('Output HTML di-escape dan seluruh aset lokal tersedia', function (): void 
         'public/assets/vendor/sweetalert2/sweetalert2.min.js',
         'public/assets/vendor/sweetalert2/sweetalert2.min.css',
         'public/assets/vendor/html5-qrcode/html5-qrcode.min.js',
+        'public/assets/vendor/cropperjs/cropper.min.js',
+        'public/assets/vendor/cropperjs/cropper.min.css',
+        'public/assets/js/crop.js',
         'public/assets/fonts/lexend-latin-400-normal.woff2',
         'public/assets/fonts/lexend-latin-600-normal.woff2',
         'public/assets/fonts/source-sans-3-latin-400-normal.woff2',
@@ -1236,6 +1279,322 @@ test('Output HTML di-escape dan seluruh aset lokal tersedia', function (): void 
             assertNotContains('unpkg', $contents, 'View tidak boleh bergantung CDN: ' . $file->getFilename());
         }
     }
+});
+
+test('Akun baru: QR mengarah ke pembuatan PIN, PIN sendiri tersimpan sebagai hash, audit tanpa PIN', function (): void {
+    withTransaction(function (): void {
+        resetSession();
+        $kel = createKelompokFixture();
+        $user = createUserFixture('ketua_kelompok', $kel);
+        pdo()->exec('UPDATE users SET pin_hash = NULL WHERE id = ' . $user['id']);
+
+        $csrf = Csrf::token();
+        $qr = postJson('/auth/qr', ['token' => $user['token']], '10.60.0.1', $csrf);
+        assertSame(200, $qr->status());
+        $qrData = decodeJson($qr);
+        assertSame('success', $qrData['status'] ?? null);
+        assertSame('buat_pin', $qrData['next'] ?? null);
+        assertFalse(Auth::check());
+
+        $beda = postJson('/auth/pin-baru', ['pin' => '246810', 'pin_konfirmasi' => '111111'], '10.60.0.1', $csrf);
+        assertSame(422, $beda->status());
+        assertSame('pin_konfirmasi', decodeJson($beda)['code'] ?? null);
+
+        $ok = postJson('/auth/pin-baru', ['pin' => '246810', 'pin_konfirmasi' => '246810'], '10.60.0.1', $csrf);
+        assertSame(200, $ok->status());
+        $okData = decodeJson($ok);
+        assertSame('success', $okData['status'] ?? null);
+        assertSame('/dashboard', $okData['redirect'] ?? null);
+        assertTrue(Auth::isUser());
+        assertSame($user['id'], Auth::principal()['id'] ?? null);
+
+        $hash = (string) pdo()->query('SELECT pin_hash FROM users WHERE id = ' . $user['id'])->fetchColumn();
+        assertNotSame('246810', $hash);
+        assertTrue(password_verify('246810', $hash), 'PIN harus tersimpan sebagai hash');
+
+        $audit = pdo()->prepare("SELECT * FROM audit_logs WHERE modul = 'akun' AND aksi = 'pin.buat' AND actor_id = ? ORDER BY id DESC LIMIT 1");
+        $audit->execute([$user['id']]);
+        $row = $audit->fetch();
+        assertTrue(is_array($row), 'Pembuatan PIN harus tercatat di audit_logs');
+        $gabungan = (string) ($row['data_lama'] ?? '') . (string) ($row['data_baru'] ?? '');
+        assertNotContains('246810', $gabungan, 'PIN mentah tidak boleh masuk audit_logs');
+
+        // Login berikutnya memakai PIN yang sudah dibuat.
+        resetSession();
+        $csrf2 = Csrf::token();
+        $qr2 = postJson('/auth/qr', ['token' => $user['token']], '10.60.0.2', $csrf2);
+        assertSame('pin', decodeJson($qr2)['next'] ?? null);
+        $login = postJson('/auth/pin', ['pin' => '246810'], '10.60.0.2', $csrf2);
+        assertSame(200, $login->status());
+        assertTrue(Auth::isUser());
+    });
+});
+
+test('Data peserta: ketua kelompok hanya melihat kelompoknya dan tidak bisa mengubah peserta kelompok lain', function (): void {
+    withTransaction(function (): void {
+        $ketuaDesaId = seededKetuaId();
+        $kelA = createKelompokFixture('Kelompok Cakupan A');
+        $kelB = createKelompokFixture('Kelompok Cakupan B');
+        $pesertaA = createPesertaFixture($kelA, $ketuaDesaId);
+        $pesertaB = createPesertaFixture($kelB, $ketuaDesaId);
+        $ketuaA = createUserFixture('ketua_kelompok', $kelA);
+
+        loginAsUser($ketuaA['id']);
+        $principal = Auth::principal();
+        assertTrue(is_array($principal));
+
+        $scope = Scope::for($principal);
+        $hasil = Peserta::daftar(['status' => 'semua'], $scope->kelompokIds(), 1, 50);
+        $ids = array_map(static fn (array $row): int => (int) $row['id'], $hasil['rows']);
+        assertTrue(in_array($pesertaA['id'], $ids, true));
+        assertFalse(in_array($pesertaB['id'], $ids, true), 'Peserta kelompok lain tidak boleh tampil');
+
+        assertThrows(
+            AccessDenied::class,
+            static fn () => (new \App\Services\PesertaService())->aturAktif(
+                $pesertaB['id'],
+                false,
+                $principal,
+                Request::create('POST', '/peserta/' . $pesertaB['id'] . '/aktif', [], [], '10.61.0.1')
+            )
+        );
+
+        // Ketua desa tetap bisa melihat semua kelompok.
+        loginAsUser($ketuaDesaId);
+        $hasilDesa = Peserta::daftar(['status' => 'semua'], Scope::for(Auth::principal())->kelompokIds(), 1, 50);
+        $idsDesa = array_map(static fn (array $row): int => (int) $row['id'], $hasilDesa['rows']);
+        assertTrue(in_array($pesertaA['id'], $idsDesa, true));
+        assertTrue(in_array($pesertaB['id'], $idsDesa, true));
+    });
+});
+
+test('Foto peserta: rasio 3:4 dan ukuran sumber divalidasi, hasil disimpan 600x800', function (): void {
+    $sumber = buatGambarUji(300, 400);
+    $kotak = buatGambarUji(400, 400);
+    $kecil = buatGambarUji(200, 266);
+    $tersimpan = null;
+
+    try {
+        $path = FotoService::simpan(fileUji($sumber), 'uji-foto');
+        $tersimpan = $path;
+        $absolut = UploadGambar::dasar() . '/' . $path;
+        assertTrue(is_file($absolut), 'File hasil harus tersimpan di storage/uploads');
+
+        $info = getimagesize($absolut);
+        assertTrue(is_array($info));
+        assertSame(600, (int) $info[0]);
+        assertSame(800, (int) $info[1]);
+        assertSame('image/jpeg', (string) ($info['mime'] ?? ''));
+
+        assertThrows(ValidasiException::class, static fn () => FotoService::simpan(fileUji($kotak), 'uji-foto'));
+        assertThrows(ValidasiException::class, static fn () => FotoService::simpan(fileUji($kecil), 'uji-foto'));
+
+        $luar = UploadGambar::pathAman('../../.env');
+        assertSame(null, $luar, 'Path traversal harus ditolak');
+    } finally {
+        if (is_string($tersimpan)) {
+            UploadGambar::hapus($tersimpan);
+        }
+        @unlink($sumber);
+        @unlink($kotak);
+        @unlink($kecil);
+    }
+});
+
+test('Permohonan foto: satu aktif per peserta, hanya ketua desa/divisi administrasi yang memproses', function (): void {
+    $sumber = buatGambarUji(300, 400);
+    $sumber2 = buatGambarUji(300, 400);
+    $baru = null;
+
+    try {
+        withTransaction(function () use ($sumber, $sumber2, &$baru): void {
+            $kel = createKelompokFixture();
+            $peserta = createPesertaFixture($kel, seededKetuaId());
+            $ketuaDesa = createUserFixture('ketua_desa');
+            $ketuaKelompok = createUserFixture('ketua_kelompok', $kel);
+
+            loginAsPeserta($peserta['id']);
+            $principalPeserta = Auth::principal();
+            $pendingPath = FotoService::simpan(fileUji($sumber), 'peserta_pending');
+            $requestId = FotoRequest::buat($peserta['id'], $pendingPath);
+
+            assertThrows(
+                ValidasiException::class,
+                static fn () => (new FotoRequestService())->ajukan(
+                    fileUji($sumber2),
+                    $principalPeserta,
+                    Request::create('POST', '/foto', [], [], '10.62.0.1')
+                ),
+                'Satu peserta hanya boleh punya satu permohonan aktif'
+            );
+
+            loginAsUser($ketuaKelompok['id']);
+            assertThrows(
+                AccessDenied::class,
+                static fn () => (new FotoRequestService())->setujui(
+                    $requestId,
+                    Auth::principal(),
+                    Request::create('POST', '/foto/' . $requestId . '/setujui', [], [], '10.62.0.2')
+                ),
+                'Ketua kelompok tidak boleh menyetujui permohonan foto'
+            );
+
+            loginAsUser($ketuaDesa['id']);
+            (new FotoRequestService())->setujui(
+                $requestId,
+                Auth::principal(),
+                Request::create('POST', '/foto/' . $requestId . '/setujui', [], [], '10.62.0.3')
+            );
+
+            $row = Peserta::findById($peserta['id']);
+            assertTrue(is_array($row));
+            $baru = (string) $row['foto_path'];
+            assertTrue(str_starts_with($baru, 'peserta/'), 'Foto baru harus dipindah ke folder peserta');
+            assertTrue(is_file(UploadGambar::dasar() . '/' . $baru));
+
+            $status = pdo()->query('SELECT status FROM peserta_foto_request WHERE id = ' . $requestId)->fetchColumn();
+            assertSame('disetujui', $status);
+
+            $audit = pdo()->prepare("SELECT COUNT(*) FROM audit_logs WHERE modul = 'foto_peserta' AND aksi = 'foto.setujui' AND entitas_id = ?");
+            $audit->execute([$requestId]);
+            assertSame(1, (int) $audit->fetchColumn(), 'Persetujuan foto harus tercatat di audit_logs');
+        });
+    } finally {
+        if (is_string($baru)) {
+            UploadGambar::hapus($baru);
+        }
+        @unlink($sumber);
+        @unlink($sumber2);
+    }
+});
+
+test('Data master: akun baru langsung aktif dan foto peserta yang diubah tersimpan di foto_path', function (): void {
+    $sumber = buatGambarUji(300, 400);
+    $fotoLama = null;
+    $fotoBaru = null;
+
+    try {
+        withTransaction(function () use ($sumber, &$fotoLama, &$fotoBaru): void {
+            $ketuaDesaId = seededKetuaId();
+            loginAsUser($ketuaDesaId);
+            $principal = Auth::principal();
+            assertTrue(is_array($principal));
+            $request = Request::create('POST', '/akun', [], [], '10.70.0.1');
+
+            $akunBaru = (new AkunService())->buat(
+                ['nama' => 'Bendahara Baru Uji', 'role' => 'bendahara_desa'],
+                $principal,
+                $request
+            );
+            $akun = User::findById($akunBaru['id']);
+            assertTrue(is_array($akun));
+            assertSame(1, (int) $akun['aktif'], 'Akun baru harus langsung aktif');
+            assertSame(null, $akun['pin_hash'], 'Akun baru belum punya PIN');
+            assertSame(hash('sha256', $akunBaru['token']), (string) $akun['qr_token_hash']);
+
+            $kel = createKelompokFixture('Kelompok Foto Uji');
+            $peserta = createPesertaFixture($kel, $ketuaDesaId);
+
+            $fotoLama = FotoService::simpan(fileUji($sumber), 'peserta');
+            pdo()->prepare('UPDATE peserta SET foto_path = ? WHERE id = ?')->execute([$fotoLama, $peserta['id']]);
+            assertTrue(is_file(UploadGambar::dasar() . '/' . $fotoLama));
+
+            (new PesertaService())->ubah(
+                $peserta['id'],
+                [
+                    'kelompok_id' => $kel,
+                    'nama' => 'Peserta Foto Baru',
+                    'tempat_lahir' => 'Bandung',
+                    'tanggal_lahir' => '2010-01-01',
+                    'jenis_kelamin' => 'L',
+                    'domisili' => 'Jl. Uji No. 2',
+                    'no_wa' => '081234567890',
+                ],
+                fileUji($sumber),
+                $principal,
+                Request::create('POST', '/peserta/' . $peserta['id'], [], [], '10.70.0.2')
+            );
+
+            $row = Peserta::findById($peserta['id']);
+            assertTrue(is_array($row));
+            $fotoBaru = (string) $row['foto_path'];
+            assertNotSame($fotoLama, $fotoBaru, 'foto_path harus berubah ke berkas baru');
+            assertTrue(is_file(UploadGambar::dasar() . '/' . $fotoBaru));
+            assertFalse(is_file(UploadGambar::dasar() . '/' . $fotoLama), 'Foto lama harus dihapus');
+            assertSame('6281234567890', (string) $row['no_wa'], 'Nomor WA harus dinormalisasi');
+
+            $audit = pdo()->prepare("SELECT COUNT(*) FROM audit_logs WHERE modul = 'peserta' AND aksi = 'update' AND entitas_id = ?");
+            $audit->execute([$peserta['id']]);
+            assertSame(1, (int) $audit->fetchColumn(), 'Ubah peserta harus tercatat di audit_logs');
+        });
+    } finally {
+        if (is_string($fotoLama)) {
+            UploadGambar::hapus($fotoLama);
+        }
+        if (is_string($fotoBaru)) {
+            UploadGambar::hapus($fotoBaru);
+        }
+        @unlink($sumber);
+    }
+});
+
+test('Cakupan kelompok: ketua kelompok hanya melihat kelompoknya di daftar kelompok', function (): void {
+    withTransaction(function (): void {
+        $kelA = createKelompokFixture('Kelompok Cakupan Daftar A');
+        $kelB = createKelompokFixture('Kelompok Cakupan Daftar B');
+        $ketuaA = createUserFixture('ketua_kelompok', $kelA);
+
+        loginAsUser($ketuaA['id']);
+        $scope = Scope::for(Auth::principal());
+        $rows = Kelompok::semua($scope->kelompokIds());
+        $ids = array_map(static fn (array $row): int => (int) $row['id'], $rows);
+
+        assertTrue(in_array($kelA, $ids, true));
+        assertFalse(in_array($kelB, $ids, true), 'Kelompok lain tidak boleh tampil');
+    });
+});
+
+test('Halaman data master tampil 200 saat berisi data', function (): void {
+    withTransaction(function (): void {
+        $ketuaId = seededKetuaId();
+        $kel = createKelompokFixture('Kelompok Render Uji');
+        $peserta = createPesertaFixture($kel, $ketuaId);
+        $akun = createUserFixture('ketua_kelompok', $kel);
+        KategoriUsia::buat([
+            'nama' => 'Kategori Render ' . random_int(1000, 9999),
+            'usia_min' => 5,
+            'usia_max' => 9,
+            'urutan' => 1,
+            'aktif' => 1,
+        ]);
+
+        $halaman = [
+            '/kelompok',
+            '/kelompok/tambah',
+            '/kelompok/' . $kel . '/ubah',
+            '/kategori-usia',
+            '/kategori-usia/tambah',
+            '/peserta',
+            '/peserta/tambah',
+            '/peserta/' . $peserta['id'],
+            '/peserta/' . $peserta['id'] . '/ubah',
+            '/peserta/' . $peserta['id'] . '/qr',
+            '/akun',
+            '/akun/tambah',
+            '/akun/' . $akun['id'] . '/ubah',
+            '/pengaturan/situs',
+            '/pengaturan/qris',
+            '/profil',
+        ];
+
+        loginAsUser($ketuaId);
+
+        foreach ($halaman as $path) {
+            $response = getHtml($path);
+            assertSame(200, $response->status(), 'Halaman ' . $path . ' harus tampil');
+            assertNotContains('Fatal error', $response->body(), 'Halaman ' . $path . ' tidak boleh fatal');
+        }
+    });
 });
 
 // ============================================================================

@@ -33,4 +33,14 @@ final class Setting
 
         return $value !== null ? (string) $value : $default;
     }
+
+    public static function simpan(string $kunci, ?string $nilai, ?int $updatedBy): void
+    {
+        $stmt = Database::pdo()->prepare(
+            'INSERT INTO settings (kunci, nilai, updated_by, updated_at)
+             VALUES (?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE nilai = VALUES(nilai), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)'
+        );
+        $stmt->execute([$kunci, $nilai, $updatedBy, date('Y-m-d H:i:s')]);
+    }
 }

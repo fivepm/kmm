@@ -37,7 +37,13 @@ $initial = mb_strtoupper(mb_substr($appName, 0, 1));
             <div class="pointer-events-none absolute -right-24 top-1/4 h-72 w-72 rounded-full bg-white/10 blur-3xl" aria-hidden="true"></div>
 
             <div class="relative flex items-center gap-3">
-                <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 font-heading text-xl font-bold text-white ring-1 ring-white/25" aria-hidden="true"><?= e($initial) ?></span>
+                <?php if (!empty($settings['logo_path'])): ?>
+                    <span class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-white/15 ring-1 ring-white/25">
+                        <img src="/logo?v=<?= e(substr(sha1((string) $settings['logo_path']), 0, 8)) ?>" alt="Logo <?= e($appName) ?>" class="h-full w-full object-contain p-1">
+                    </span>
+                <?php else: ?>
+                    <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 font-heading text-xl font-bold text-white ring-1 ring-white/25" aria-hidden="true"><?= e($initial) ?></span>
+                <?php endif; ?>
                 <div>
                     <p class="font-heading text-lg font-bold text-white"><?= e($appName) ?></p>
                     <p class="text-sm text-white/70">Sistem Manajemen KMM</p>
@@ -81,7 +87,13 @@ $initial = mb_strtoupper(mb_substr($appName, 0, 1));
 
         <main class="flex min-h-screen flex-col px-4 py-6 sm:px-8">
             <div class="flex items-center gap-3 lg:hidden">
-                <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary font-heading text-xl font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e($initial) ?></span>
+                <?php if (!empty($settings['logo_path'])): ?>
+                    <span class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card">
+                        <img src="/logo?v=<?= e(substr(sha1((string) $settings['logo_path']), 0, 8)) ?>" alt="Logo <?= e($appName) ?>" class="h-full w-full object-contain p-1">
+                    </span>
+                <?php else: ?>
+                    <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary font-heading text-xl font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e($initial) ?></span>
+                <?php endif; ?>
                 <div class="min-w-0">
                     <p class="truncate font-heading text-lg font-bold"><?= e($appName) ?></p>
                     <p class="truncate text-sm text-[var(--color-muted-foreground)]">Sistem Manajemen KMM</p>

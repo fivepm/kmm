@@ -52,9 +52,9 @@ final class Router
 
     public function dispatch(Request $request): Response
     {
-        $route = $this->match($request);
+        $matched = $this->match($request);
 
-        if ($route === null) {
+        if ($matched === null) {
             if ($request->expectsJson()) {
                 return Response::json([
                     'status' => 'error',
@@ -69,6 +69,8 @@ final class Router
             );
         }
 
+        $route = $matched['route'];
+        $request = $request->withRouteParams($matched['params']);
         $middleware = $this->buildMiddleware($request, $route);
         $handler = $route['handler'];
 
@@ -101,16 +103,56 @@ final class Router
         return $pipeline($request);
     }
 
-    /** @return array<string, mixed>|null */
+    /** @return array{route: array<string, mixed>, params: array<string, string>}|null */
     private function match(Request $request): ?array
     {
         foreach ($this->routes as $route) {
-            if ($route['method'] === $request->method() && $route['path'] === $request->path()) {
-                return $route;
+            if ($route['method'] !== $request->method()) {
+                continue;
             }
+
+            $params = $this->matchPath((string) $route['path'], $request->path());
+            if ($params === null) {
+                continue;
+            }
+
+            return ['route' => $route, 'params' => $params];
         }
 
         return null;
+    }
+
+    /**
+     * Mencocokkan path dengan pola sederhana berisi parameter `{nama}`.
+     *
+     * @return array<string, string>|null null bila tidak cocok
+     */
+    private function matchPath(string $pattern, string $path): ?array
+    {
+        if ($pattern === $path) {
+            return [];
+        }
+
+        $patternSegments = explode('/', trim($pattern, '/'));
+        $pathSegments = explode('/', trim($path, '/'));
+
+        if (count($patternSegments) !== count($pathSegments)) {
+            return null;
+        }
+
+        $params = [];
+        foreach ($patternSegments as $index => $segment) {
+            if (preg_match('/^\{([A-Za-z_][A-Za-z0-9_]*)\}$/', $segment, $matches) === 1) {
+                $params[$matches[1]] = rawurldecode($pathSegments[$index]);
+                continue;
+            }
+
+            if ($segment !== $pathSegments[$index]) {
+                return null;
+            }
+        }
+
+        return $params;
     }
 
     /**
