@@ -213,7 +213,9 @@ final class KategoriUsiaService
             'usia_min' => (int) $usiaMin,
             'usia_max' => $usiaMax,
             'urutan' => $urutan,
-            'aktif' => isset($input['aktif']) && (string) $input['aktif'] !== '0' ? 1 : 0,
+            'aktif' => array_key_exists('aktif', $input)
+                ? ((string) $input['aktif'] !== '0' ? 1 : 0)
+                : 1,
         ];
 
         if ($data['aktif'] === 1) {
