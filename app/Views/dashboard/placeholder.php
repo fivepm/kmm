@@ -27,8 +27,7 @@ $items = is_array($module['items'] ?? null) ? $module['items'] : [];
         <span class="font-semibold text-foreground"><?= e($moduleTitle) ?></span>
     </nav>
 
-    <section class="brand-surface relative overflow-hidden rounded-2xl p-6 shadow-sm md:p-8">
-        <div class="brand-pattern pointer-events-none absolute inset-0 opacity-50" aria-hidden="true"></div>
+    <section class="brand-surface relative overflow-hidden rounded-2xl p-6 md:p-8">
         <div class="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div class="flex items-start gap-4">
                 <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25">
@@ -43,7 +42,7 @@ $items = is_array($module['items'] ?? null) ? $module['items'] : [];
                             <span class="brand-chip">Fase <?= e((string) $phase) ?></span>
                         <?php endif; ?>
                     </div>
-                    <h1 class="mt-2 font-heading text-2xl font-bold text-white md:text-3xl"><?= e($moduleTitle) ?></h1>
+                    <h2 class="mt-2 font-heading text-2xl font-bold text-white md:text-3xl"><?= e($moduleTitle) ?></h2>
                     <p class="mt-2 max-w-2xl text-base text-white/80"><?= e($description) ?></p>
                 </div>
             </div>

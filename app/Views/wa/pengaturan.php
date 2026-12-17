@@ -12,46 +12,48 @@ declare(strict_types=1);
 /** @var int $jedaMax */
 ?>
 <div class="space-y-6">
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Pengaturan Notifikasi WhatsApp</h1>
-            <p class="mt-1 text-sm text-slate-600">Kontrol saklar global pengiriman WhatsApp dan pantau status konfigurasi gateway dari <code>.env</code>.</p>
+            <h2 class="font-heading text-xl font-bold text-foreground">Pengaturan Notifikasi WhatsApp</h2>
+            <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Kontrol saklar global pengiriman WhatsApp dan pantau status konfigurasi gateway dari <code>.env</code>.</p>
         </div>
-        <div class="flex gap-2">
-            <a href="/wa/template" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Template Pesan</a>
-            <a href="/wa/riwayat" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Riwayat Pengiriman</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="/wa/template" class="btn-secondary">Template Pesan</a>
+            <a href="/wa/riwayat" class="btn-secondary">Riwayat Pengiriman</a>
         </div>
     </div>
 
     <?php if ($configError !== null && $configError !== ''): ?>
-        <div class="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-800">
-            <div class="font-semibold">Peringatan Konfigurasi Gateway</div>
-            <p class="mt-1">Pengiriman batch terakhir dihentikan karena galat konfigurasi: <strong><?= e($configError) ?></strong>. Periksa <code>WA_API_URL</code> dan <code>WA_API_TOKEN</code> di file <code>.env</code> server.</p>
+        <div class="callout-danger">
+            <div>
+                <div class="font-semibold">Peringatan Konfigurasi Gateway</div>
+                <p class="mt-1">Pengiriman batch terakhir dihentikan karena galat konfigurasi: <strong><?= e($configError) ?></strong>. Periksa <code>WA_API_URL</code> dan <code>WA_API_TOKEN</code> di file <code>.env</code> server.</p>
+            </div>
         </div>
     <?php endif; ?>
 
     <div class="grid gap-6 md:grid-cols-2">
-        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 class="text-lg font-semibold text-slate-900">Saklar Global</h2>
-            <p class="mt-1 text-sm text-slate-600">Jika dinonaktifkan, seluruh pemicu sistem tidak akan memasukkan pesan baru ke antrean <code>wa_outbox</code>.</p>
+        <section class="card">
+            <h2 class="font-heading text-lg font-semibold text-foreground">Saklar Global</h2>
+            <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Jika dinonaktifkan, seluruh pemicu sistem tidak akan memasukkan pesan baru ke antrean <code>wa_outbox</code>.</p>
 
             <form method="post" action="/wa/pengaturan" class="mt-4 space-y-4">
                 <?= csrf_field() ?>
-                <div class="flex items-center justify-between rounded-lg border border-slate-200 p-4">
+                <div class="flex items-center justify-between gap-4 rounded-lg border border-border bg-background p-4">
                     <div>
-                        <div class="text-sm font-semibold text-slate-900">Notifikasi WhatsApp Global</div>
-                        <div id="wa_global_status_text" class="mt-0.5 text-xs font-medium <?= $waAktif ? 'text-emerald-700' : 'text-slate-500' ?>">
+                        <div class="text-sm font-semibold text-foreground">Notifikasi WhatsApp Global</div>
+                        <div id="wa_global_status_text" class="mt-0.5 text-xs font-medium <?= $waAktif ? 'text-primary' : 'text-[var(--color-muted-foreground)]' ?>">
                             <?= $waAktif ? 'ON — Aktif' : 'OFF — Nonaktif' ?>
                         </div>
                     </div>
 
-                    <label class="relative inline-flex cursor-pointer items-center">
+                    <label class="relative inline-flex min-h-touch cursor-pointer items-center">
                         <input id="wa_aktif_toggle" type="checkbox" name="wa_aktif" value="1" <?= $waAktif ? 'checked' : '' ?> class="peer sr-only">
-                        <div class="h-7 w-14 rounded-full bg-slate-300 transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-emerald-600 peer-checked:after:translate-x-7 peer-focus:ring-2 peer-focus:ring-emerald-500"></div>
+                        <div class="h-7 w-14 rounded-full bg-muted transition-colors after:absolute after:left-1 after:top-1/2 after:h-5 after:w-5 after:-translate-y-1/2 after:rounded-full after:bg-card after:transition-transform peer-checked:bg-primary peer-checked:after:translate-x-7 peer-focus-visible:ring-2 peer-focus-visible:ring-primary"></div>
                     </label>
                 </div>
 
-                <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+                <button type="submit" class="btn-primary">
                     Simpan Pengaturan
                 </button>
             </form>
@@ -65,39 +67,39 @@ declare(strict_types=1);
             toggle.addEventListener('change', () => {
                 if (toggle.checked) {
                     label.textContent = 'ON — Aktif';
-                    label.className = 'mt-0.5 text-xs font-medium text-emerald-700';
+                    label.className = 'mt-0.5 text-xs font-medium text-primary';
                 } else {
                     label.textContent = 'OFF — Nonaktif';
-                    label.className = 'mt-0.5 text-xs font-medium text-slate-500';
+                    label.className = 'mt-0.5 text-xs font-medium text-[var(--color-muted-foreground)]';
                 }
             });
         })();
         </script>
 
-        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 class="text-lg font-semibold text-slate-900">Ringkasan Adapter (.env)</h2>
-            <p class="mt-1 text-sm text-slate-600">Kredensial hanya dibaca dari file <code>.env</code> di server dan tidak pernah disimpan di database.</p>
+        <section class="card">
+            <h2 class="font-heading text-lg font-semibold text-foreground">Ringkasan Adapter (.env)</h2>
+            <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Kredensial hanya dibaca dari file <code>.env</code> di server dan tidak pernah disimpan di database.</p>
 
             <dl class="mt-4 space-y-2 text-sm">
-                <div class="flex justify-between border-b border-slate-100 pb-2">
-                    <dt class="text-slate-600">Adapter Aktif (<code>WA_PROVIDER</code>)</dt>
-                    <dd class="font-mono font-semibold text-slate-900"><?= e($provider) ?></dd>
+                <div class="flex justify-between gap-3 border-b border-border pb-2">
+                    <dt class="text-[var(--color-muted-foreground)]">Adapter Aktif (<code>WA_PROVIDER</code>)</dt>
+                    <dd class="font-mono font-semibold text-foreground"><?= e($provider) ?></dd>
                 </div>
-                <div class="flex justify-between border-b border-slate-100 pb-2">
-                    <dt class="text-slate-600">URL API (<code>WA_API_URL</code>)</dt>
-                    <dd class="font-medium <?= $apiUrlSet ? 'text-emerald-700' : 'text-slate-500' ?>"><?= $apiUrlSet ? 'Terisi' : 'Kosong' ?></dd>
+                <div class="flex justify-between gap-3 border-b border-border pb-2">
+                    <dt class="text-[var(--color-muted-foreground)]">URL API (<code>WA_API_URL</code>)</dt>
+                    <dd class="font-medium <?= $apiUrlSet ? 'text-primary' : 'text-[var(--color-muted-foreground)]' ?>"><?= $apiUrlSet ? 'Terisi' : 'Kosong' ?></dd>
                 </div>
-                <div class="flex justify-between border-b border-slate-100 pb-2">
-                    <dt class="text-slate-600">Token API (<code>WA_API_TOKEN</code>)</dt>
-                    <dd class="font-medium <?= $apiTokenSet ? 'text-emerald-700' : 'text-slate-500' ?>"><?= $apiTokenSet ? 'Terisi (dirahasiakan)' : 'Kosong' ?></dd>
+                <div class="flex justify-between gap-3 border-b border-border pb-2">
+                    <dt class="text-[var(--color-muted-foreground)]">Token API (<code>WA_API_TOKEN</code>)</dt>
+                    <dd class="font-medium <?= $apiTokenSet ? 'text-primary' : 'text-[var(--color-muted-foreground)]' ?>"><?= $apiTokenSet ? 'Terisi (dirahasiakan)' : 'Kosong' ?></dd>
                 </div>
-                <div class="flex justify-between border-b border-slate-100 pb-2">
-                    <dt class="text-slate-600">Ukuran Batch (<code>WA_BATCH</code>)</dt>
-                    <dd class="font-mono text-slate-900"><?= e((string) $batchSize) ?> pesan/menit</dd>
+                <div class="flex justify-between gap-3 border-b border-border pb-2">
+                    <dt class="text-[var(--color-muted-foreground)]">Ukuran Batch (<code>WA_BATCH</code>)</dt>
+                    <dd class="font-mono text-foreground"><?= e((string) $batchSize) ?> pesan/menit</dd>
                 </div>
-                <div class="flex justify-between">
-                    <dt class="text-slate-600">Jeda Antar Pesan</dt>
-                    <dd class="font-mono text-slate-900"><?= e((string) $jedaMin) ?>–<?= e((string) $jedaMax) ?> detik</dd>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-[var(--color-muted-foreground)]">Jeda Antar Pesan</dt>
+                    <dd class="font-mono text-foreground"><?= e((string) $jedaMin) ?>–<?= e((string) $jedaMax) ?> detik</dd>
                 </div>
             </dl>
         </section>

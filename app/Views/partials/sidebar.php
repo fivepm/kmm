@@ -36,9 +36,8 @@ $roleLabel = Access::roleLabel($role);
 $kelompokLabel = $principal['kelompok_nama'] ?? null;
 $desaLabel = $principal['desa_nama'] ?? null;
 ?>
-<aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full transform flex-col border-r border-border bg-card shadow-xl transition-transform duration-300 ease-out lg:translate-x-0 lg:shadow-none" aria-label="Navigasi utama">
+<aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full transform flex-col border-r border-border bg-card transition-transform duration-300 ease-out lg:translate-x-0" aria-label="Navigasi utama">
     <div class="brand-surface relative overflow-hidden border-b border-white/10">
-        <div class="brand-pattern pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
         <div class="relative flex min-h-[76px] items-center gap-3 px-4 py-3">
             <?php if (!empty($settings['logo_path'])): ?>
                 <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/15 ring-1 ring-white/25">
@@ -116,26 +115,36 @@ $desaLabel = $principal['desa_nama'] ?? null;
         <?php endforeach; ?>
     </nav>
 
+    <?php $accountActive = $currentPath === '/profil'; ?>
     <div class="border-t border-border p-3">
-        <div class="mb-2 flex items-center gap-3 rounded-xl bg-muted px-3 py-2.5">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-xs font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e(inisial((string) ($principal['nama'] ?? ''))) ?></span>
-            <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-semibold"><?= e((string) ($principal['nama'] ?? '')) ?></p>
-                <p class="truncate text-xs text-[var(--color-muted-foreground)]"><?= e($roleLabel) ?></p>
-                <?php if ($kelompokLabel): ?>
-                    <p class="truncate text-xs text-[var(--color-muted-foreground)]"><?= e((string) $kelompokLabel) ?></p>
-                <?php elseif ($desaLabel): ?>
-                    <p class="truncate text-xs text-[var(--color-muted-foreground)]"><?= e((string) $desaLabel) ?></p>
-                <?php endif; ?>
-            </div>
+        <div id="sidebar-account-menu" class="<?= $accountActive ? '' : 'hidden' ?> mb-2 space-y-1">
+            <a href="/profil" class="sidebar-sublink gap-2 <?= $accountActive ? 'sidebar-sublink-active' : '' ?>" <?= $accountActive ? 'aria-current="page"' : '' ?>>
+                <?= icon_svg('user', 'h-4 w-4 shrink-0') ?>
+                <span>Profil</span>
+            </a>
+            <form method="post" action="/auth/logout" data-confirm-logout>
+                <?= csrf_field() ?>
+                <button type="submit" class="sidebar-sublink w-full gap-2 text-destructive hover:bg-destructive-soft hover:text-destructive">
+                    <?= icon_svg('logout', 'h-4 w-4 shrink-0') ?>
+                    <span>Keluar</span>
+                </button>
+            </form>
         </div>
-        <form method="post" action="/auth/logout" data-confirm-logout>
-            <?= csrf_field() ?>
-            <button type="submit" class="btn-secondary w-full">
-                <?= icon_svg('logout') ?>
-                Keluar
-            </button>
-        </form>
+        <button type="button" class="flex min-h-touch w-full cursor-pointer items-center gap-3 rounded-xl bg-muted px-3 py-2.5 text-left transition-colors duration-200 hover:bg-muted/80" data-accordion-toggle aria-expanded="<?= $accountActive ? 'true' : 'false' ?>" aria-controls="sidebar-account-menu">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-xs font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e(inisial((string) ($principal['nama'] ?? ''))) ?></span>
+            <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-semibold text-foreground"><?= e((string) ($principal['nama'] ?? '')) ?></span>
+                <span class="block truncate text-xs text-[var(--color-muted-foreground)]"><?= e($roleLabel) ?></span>
+                <?php if ($kelompokLabel): ?>
+                    <span class="block truncate text-xs text-[var(--color-muted-foreground)]"><?= e((string) $kelompokLabel) ?></span>
+                <?php elseif ($desaLabel): ?>
+                    <span class="block truncate text-xs text-[var(--color-muted-foreground)]"><?= e((string) $desaLabel) ?></span>
+                <?php endif; ?>
+            </span>
+            <span data-chevron class="<?= $accountActive ? 'rotate-180' : '' ?> shrink-0 text-[var(--color-muted-foreground)] transition-transform duration-200">
+                <?= icon_svg('chevron-down', 'h-4 w-4 rotate-180') ?>
+            </span>
+        </button>
     </div>
 </aside>
-<div class="fixed inset-0 z-30 hidden bg-black/40 backdrop-blur-sm lg:hidden" data-sidebar-overlay aria-hidden="true"></div>
+<div class="fixed inset-0 z-30 hidden bg-black/40 lg:hidden" data-sidebar-overlay aria-hidden="true"></div>

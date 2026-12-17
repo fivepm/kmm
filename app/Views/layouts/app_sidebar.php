@@ -24,7 +24,7 @@ $iconHref = !empty($settings['logo_path'])
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e($csrfToken ?? '') ?>">
-    <meta name="theme-color" content="#7C3AED">
+    <meta name="theme-color" content="#0F766E">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" type="image/png" href="<?= e($iconHref) ?>">
     <link rel="apple-touch-icon" href="<?= e($iconHref) ?>">
@@ -42,10 +42,11 @@ $iconHref = !empty($settings['logo_path'])
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
 </head>
 <body class="bg-background text-foreground" data-layout="sidebar">
+    <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
     <?php require dirname(__DIR__) . '/partials/sidebar.php'; ?>
 
     <div class="min-h-screen lg:pl-72">
-        <header class="sticky top-0 z-20 border-b border-border bg-card shadow-sm">
+        <header class="sticky top-0 z-20 border-b border-border bg-card">
             <div class="mx-auto flex min-h-[68px] max-w-7xl items-center gap-3 px-4 py-2.5 md:px-6 lg:px-8">
                 <button type="button" class="btn-ghost min-h-touch min-w-touch px-2 lg:hidden" data-sidebar-toggle aria-label="Buka menu" aria-expanded="false">
                     <?= icon_svg('menu') ?>
@@ -65,7 +66,7 @@ $iconHref = !empty($settings['logo_path'])
             </div>
         </header>
 
-        <main class="mx-auto w-full max-w-7xl p-4 md:p-6 lg:p-8">
+        <main id="main-content" class="mx-auto w-full max-w-7xl p-4 md:p-6 lg:p-8">
             <?= $content ?>
         </main>
     </div>

@@ -7,10 +7,8 @@ namespace App\Controllers;
 use App\Core\Flash;
 use App\Core\Request;
 use App\Core\Response;
-use App\Models\Setting;
 use App\Models\ShodaqohKas;
 use App\Services\Access;
-use App\Services\Scope;
 use App\Services\ShodaqohKasService;
 use App\Services\ValidasiException;
 
@@ -28,11 +26,11 @@ final class ShodaqohKasController extends BaseController
         $principal = $this->requirePrincipal();
         $desaId = (int) ($principal['desa_id'] ?? 1);
         $filters = [
-            'status' => trim((string) $request->query('status', '')),
-            'metode' => trim((string) $request->query('metode', '')),
-            'q' => trim((string) $request->query('q', '')),
+            'status' => trim((string) $request->queryParam('status', '')),
+            'metode' => trim((string) $request->queryParam('metode', '')),
+            'q' => trim((string) $request->queryParam('q', '')),
         ];
-        $page = max(1, (int) $request->query('page', 1));
+        $page = max(1, (int) $request->queryParam('page', 1));
         $daftar = ShodaqohKas::paginate($desaId, $filters, $page, 20);
         $ringkasan = ShodaqohKas::ringkasan($desaId);
         $canWrite = Access::canPrincipal($principal, 'shodaqoh_kas', 'C');
@@ -111,7 +109,7 @@ final class ShodaqohKasController extends BaseController
         }
 
         $desaId = (int) ($principal['desa_id'] ?? 1);
-        $q = trim((string) $request->query('q', ''));
+        $q = trim((string) $request->queryParam('q', ''));
         $items = ShodaqohKas::cariPesertaMinimal($desaId, $q, 25);
 
         return Response::json(['items' => $items]);

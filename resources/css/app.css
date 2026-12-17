@@ -60,37 +60,37 @@
 }
 
 :root {
-  --color-primary: #7c3aed;
-  --color-secondary: #a78bfa;
-  --color-accent: #a16207;
-  --color-background: #faf5ff;
-  --color-foreground: #4c1d95;
+  --color-primary: #0f766e;
+  --color-secondary: #115e59;
+  --color-accent: #0f766e;
+  --color-background: #f8fafc;
+  --color-foreground: #0f172a;
   --color-card: #ffffff;
-  --color-muted: #eceef9;
-  --color-border: #ddd6fe;
+  --color-muted: #f1f5f9;
+  --color-border: #e2e8f0;
   --color-destructive: #dc2626;
   --color-on-primary: #ffffff;
-  --color-muted-foreground: #5b4b8a;
-  --color-primary-soft: #f3e8ff;
+  --color-muted-foreground: #475569;
+  --color-primary-soft: #ccfbf1;
   --color-accent-soft: #fef3c7;
   --color-destructive-soft: #fee2e2;
 }
 
 .dark {
-  --color-primary: #a78bfa;
-  --color-secondary: #c4b5fd;
-  --color-accent: #fbbf24;
-  --color-background: #1a1329;
-  --color-foreground: #ede9fe;
-  --color-card: #261c3b;
-  --color-muted: #33274d;
-  --color-border: #4c3d72;
+  --color-primary: #14b8a6;
+  --color-secondary: #2dd4bf;
+  --color-accent: #14b8a6;
+  --color-background: #0f172a;
+  --color-foreground: #f8fafc;
+  --color-card: #1e293b;
+  --color-muted: #334155;
+  --color-border: #334155;
   --color-destructive: #f87171;
-  --color-on-primary: #1a1329;
-  --color-muted-foreground: #c4b5fd;
-  --color-primary-soft: #352657;
-  --color-accent-soft: #47360f;
-  --color-destructive-soft: #471f26;
+  --color-on-primary: #042f2e;
+  --color-muted-foreground: #cbd5e1;
+  --color-primary-soft: #134e4a;
+  --color-accent-soft: #451a03;
+  --color-destructive-soft: #450a0a;
 }
 
 @layer base {
@@ -139,7 +139,7 @@
   }
 
   .card {
-    @apply rounded-xl border border-border bg-card p-5 shadow-sm;
+    @apply rounded-xl border border-border bg-card p-5;
   }
 
   .input {
@@ -151,7 +151,23 @@
   }
 
   .badge {
-    @apply inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium text-[var(--color-muted-foreground)];
+    @apply inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-[var(--color-muted-foreground)];
+  }
+
+  .badge-info {
+    @apply inline-flex items-center rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary;
+  }
+
+  .badge-success {
+    @apply inline-flex items-center rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary;
+  }
+
+  .badge-warning {
+    @apply inline-flex items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-foreground;
+  }
+
+  .badge-danger {
+    @apply inline-flex items-center rounded-full bg-destructive-soft px-2.5 py-0.5 text-xs font-semibold text-destructive;
   }
 
   .sidebar-link {
@@ -179,21 +195,12 @@
   }
 
   .brand-surface {
-    background-color: #4c1d95;
-    background-image:
-      radial-gradient(circle at 12% 18%, rgba(251, 191, 36, 0.22) 0%, transparent 34%),
-      radial-gradient(circle at 88% 8%, rgba(196, 181, 253, 0.3) 0%, transparent 40%),
-      linear-gradient(135deg, #3b0f7a 0%, #5b21b6 48%, #7c3aed 100%);
+    background-color: #0f766e;
     color: #ffffff;
   }
 
-  .brand-pattern {
-    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.18) 1px, transparent 1px);
-    background-size: 20px 20px;
-  }
-
   .brand-chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white;
+    @apply inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-xs font-semibold text-white;
   }
 
   .eyebrow {
@@ -205,7 +212,7 @@
   }
 
   .card-interactive {
-    @apply card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-md;
+    @apply card transition-colors duration-200 hover:border-primary;
   }
 
   .step-chip {
@@ -260,6 +267,10 @@
 
   .sidebar-section-label {
     @apply px-3 pb-1 pt-4 text-xs font-semibold text-[var(--color-muted-foreground)];
+  }
+
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--color-on-primary)];
   }
 }
 

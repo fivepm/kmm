@@ -20,7 +20,7 @@ $iconHref = !empty($settings['logo_path'])
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="<?= e($csrfToken ?? '') ?>">
-    <meta name="theme-color" content="#7C3AED">
+    <meta name="theme-color" content="#0F766E">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" type="image/png" href="<?= e($iconHref) ?>">
     <link rel="apple-touch-icon" href="<?= e($iconHref) ?>">
@@ -38,8 +38,8 @@ $iconHref = !empty($settings['logo_path'])
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
 </head>
 <body class="bg-background text-foreground" data-layout="bottom-nav">
-    <div class="brand-surface sticky top-0 z-20 overflow-hidden shadow-sm">
-        <div class="brand-pattern pointer-events-none absolute inset-0 opacity-50" aria-hidden="true"></div>
+    <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+    <div class="brand-surface sticky top-0 z-20 overflow-hidden">
         <header class="relative mx-auto flex min-h-[68px] max-w-xl items-center gap-3 px-4 py-3">
             <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/15 text-base font-bold text-white ring-1 ring-white/25" aria-hidden="true">
                 <?php if (!empty($settings['logo_path'])): ?>
@@ -60,7 +60,7 @@ $iconHref = !empty($settings['logo_path'])
     </div>
 
     <div class="mx-auto min-h-[calc(100vh-68px)] max-w-xl pb-28">
-        <main class="p-4">
+        <main id="main-content" class="p-4">
             <?= $content ?>
         </main>
     </div>

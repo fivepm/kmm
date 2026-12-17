@@ -43,6 +43,16 @@
         setOpen(false);
       });
     }
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !sidebar.classList.contains('-translate-x-full')) {
+        setOpen(false);
+        var opener = document.querySelector('header [data-sidebar-toggle]');
+        if (opener && typeof opener.focus === 'function') {
+          opener.focus();
+        }
+      }
+    });
   }
 
   function initAccordion() {

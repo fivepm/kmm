@@ -126,12 +126,12 @@ $badge = static function (string $status): string {
                                                       data-confirm-text="Izin akan dicatat ke presensi peserta."
                                                       data-confirm-button="Ya, setujui">
                                                     <?= csrf_field() ?>
-                                                    <button type="submit" class="btn-primary px-3 py-1.5 text-xs">Setujui</button>
+                                                    <button type="submit" class="btn-primary px-3 text-xs">Setujui</button>
                                                 </form>
                                                 <form method="post" action="/izin/<?= e((string) $id) ?>/tolak" class="js-izin-tolak">
                                                     <?= csrf_field() ?>
                                                     <input type="hidden" name="alasan_penolakan" value="">
-                                                    <button type="submit" class="btn-danger px-3 py-1.5 text-xs">Tolak</button>
+                                                    <button type="submit" class="btn-danger px-3 text-xs">Tolak</button>
                                                 </form>
                                             </div>
                                         <?php else: ?>

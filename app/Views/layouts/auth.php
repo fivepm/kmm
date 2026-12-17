@@ -19,7 +19,7 @@ $iconHref = !empty($settings['logo_path'])
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e($csrfToken ?? '') ?>">
-    <meta name="theme-color" content="#7C3AED">
+    <meta name="theme-color" content="#0F766E">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" type="image/png" href="<?= e($iconHref) ?>">
     <link rel="apple-touch-icon" href="<?= e($iconHref) ?>">
@@ -39,8 +39,6 @@ $iconHref = !empty($settings['logo_path'])
 <body class="bg-background text-foreground" data-layout="auth">
     <div class="grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <section class="brand-surface relative hidden overflow-hidden p-10 lg:flex lg:flex-col lg:justify-between xl:p-14" aria-label="Tentang aplikasi">
-            <div class="brand-pattern pointer-events-none absolute inset-0 opacity-50" aria-hidden="true"></div>
-            <div class="pointer-events-none absolute -right-24 top-1/4 h-72 w-72 rounded-full bg-white/10 blur-3xl" aria-hidden="true"></div>
 
             <div class="relative flex items-center gap-3">
                 <?php if (!empty($settings['logo_path'])): ?>
@@ -57,7 +55,7 @@ $iconHref = !empty($settings['logo_path'])
             </div>
 
             <div class="relative max-w-lg">
-                <p class="eyebrow text-amber-200">Aplikasi Manajemen KMM Desa &amp; Kelompok</p>
+                <p class="text-sm font-semibold text-white/80">Aplikasi Manajemen KMM Desa &amp; Kelompok</p>
                 <h2 class="mt-3 font-heading text-3xl font-bold leading-tight text-white xl:text-4xl">Satu pintu untuk data peserta, jadwal pengajian, dan kas KMM.</h2>
                 <p class="mt-4 text-base leading-relaxed text-white/75">
                     Masuk cukup dengan memindai QR pribadi. Pengurus dan pembina melanjutkan dengan PIN 6 digit yang aman.
@@ -118,7 +116,7 @@ $iconHref = !empty($settings['logo_path'])
                     <span class="hidden dark:inline"><?= icon_svg('sun') ?></span>
                     <span class="text-sm">Mode terang/gelap</span>
                 </button>
-                <span class="text-xs text-[var(--color-muted-foreground)]">Fase 1 · Fondasi</span>
+                <span class="text-xs text-[var(--color-muted-foreground)]"><?= e($appName) ?></span>
             </div>
         </main>
     </div>

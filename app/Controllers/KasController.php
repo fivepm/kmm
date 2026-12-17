@@ -27,7 +27,7 @@ final class KasController extends BaseController
         $principal = $this->requirePrincipal();
         $desaId = (int) ($principal['desa_id'] ?? 1);
         $filters = $this->filters($request);
-        $page = max(1, (int) $request->query('page', 1));
+        $page = max(1, (int) $request->queryParam('page', 1));
 
         $saldo = KasTransaksi::saldoRingkas($desaId);
         $rekap = KasTransaksi::rekapPeriodik($desaId, $filters);
@@ -196,20 +196,20 @@ final class KasController extends BaseController
      */
     private function filters(Request $request): array
     {
-        $periode = (string) $request->query('periode', 'bulanan');
+        $periode = (string) $request->queryParam('periode', 'bulanan');
         if (!in_array($periode, ['harian', 'bulanan', 'rentang', 'semua'], true)) {
             $periode = 'bulanan';
         }
 
         return [
             'periode' => $periode,
-            'tanggal' => trim((string) $request->query('tanggal', date('Y-m-d'))),
-            'bulan' => trim((string) $request->query('bulan', date('Y-m'))),
-            'dari' => trim((string) $request->query('dari', '')),
-            'sampai' => trim((string) $request->query('sampai', '')),
-            'jenis' => trim((string) $request->query('jenis', '')),
-            'bentuk' => trim((string) $request->query('bentuk', '')),
-            'q' => trim((string) $request->query('q', '')),
+            'tanggal' => trim((string) $request->queryParam('tanggal', date('Y-m-d'))),
+            'bulan' => trim((string) $request->queryParam('bulan', date('Y-m'))),
+            'dari' => trim((string) $request->queryParam('dari', '')),
+            'sampai' => trim((string) $request->queryParam('sampai', '')),
+            'jenis' => trim((string) $request->queryParam('jenis', '')),
+            'bentuk' => trim((string) $request->queryParam('bentuk', '')),
+            'q' => trim((string) $request->queryParam('q', '')),
         ];
     }
 }

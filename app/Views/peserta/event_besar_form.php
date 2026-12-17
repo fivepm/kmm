@@ -169,7 +169,7 @@ $renderField = static function (array $ff) use ($jawabanMap, $errors, $eventId, 
     <?php endif; ?>
 
     <?php if (!$bisaEdit): ?>
-        <div class="callout border-amber-300 bg-amber-50 text-amber-900">
+        <div class="callout-warning">
             <?= icon_svg('info', 'mt-0.5 h-5 w-5 shrink-0') ?>
             <span>Pengisian dan perubahan form sudah ditutup (melewati deadline atau event ditutup).</span>
         </div>

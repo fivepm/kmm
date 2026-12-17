@@ -48,23 +48,23 @@ return [
         ],
     ],
     [
+        'label' => 'Notifikasi WhatsApp',
+        'icon' => 'message-square',
+        'resource' => 'wa',
+        'ability' => 'R',
+        'children' => [
+            ['label' => 'Template Pesan', 'route' => '/wa/template', 'resource' => 'wa', 'ability' => 'R'],
+            ['label' => 'Riwayat Pengiriman', 'route' => '/wa/riwayat', 'resource' => 'wa', 'ability' => 'R'],
+            ['label' => 'Pengaturan', 'route' => '/wa/pengaturan', 'resource' => 'wa', 'ability' => 'R'],
+        ],
+    ],
+    [
         'label' => 'Pengaturan',
         'icon' => 'settings',
         'children' => [
             ['label' => 'Nama & Logo Web', 'route' => '/pengaturan/situs', 'resource' => 'pengaturan_situs', 'ability' => 'R'],
             ['label' => 'QRIS', 'route' => '/pengaturan/qris', 'resource' => 'pengaturan_situs', 'ability' => 'R'],
-            [
-                'label' => 'Notifikasi WhatsApp',
-                'resource' => 'wa',
-                'ability' => 'R',
-                'children' => [
-                    ['label' => 'Template Pesan', 'route' => '/wa/template', 'resource' => 'wa', 'ability' => 'R'],
-                    ['label' => 'Riwayat Pengiriman', 'route' => '/wa/riwayat', 'resource' => 'wa', 'ability' => 'R'],
-                    ['label' => 'Pengaturan', 'route' => '/wa/pengaturan', 'resource' => 'wa', 'ability' => 'R'],
-                ],
-            ],
             ['label' => 'Log Aktivitas', 'route' => '/log', 'resource' => 'log_aktivitas', 'ability' => 'R'],
-            ['label' => 'Profil', 'route' => '/profil', 'resource' => null, 'ability' => 'R'],
             ['label' => 'Passkey', 'route' => '/passkey', 'resource' => null, 'ability' => 'R'],
         ],
     ],

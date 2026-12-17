@@ -39,8 +39,8 @@ final class TabunganController extends BaseController
         }
 
         $desaId = (int) ($principal['desa_id'] ?? 1);
-        $q = trim((string) $request->query('q', ''));
-        $page = max(1, (int) $request->query('page', 1));
+        $q = trim((string) $request->queryParam('q', ''));
+        $page = max(1, (int) $request->queryParam('page', 1));
         $rekap = TabunganTransaksi::rekapPeserta($desaId, $q, $page, 25);
         $canWrite = Access::canPrincipal($principal, 'tabungan', 'C');
 
@@ -156,7 +156,7 @@ final class TabunganController extends BaseController
         }
 
         $desaId = (int) ($principal['desa_id'] ?? 1);
-        $q = trim((string) $request->query('q', ''));
+        $q = trim((string) $request->queryParam('q', ''));
         $items = TabunganTransaksi::cariPesertaMinimal($desaId, $q, 25);
 
         return Response::json(['items' => $items]);

@@ -37,8 +37,8 @@ $sesiId = (int) $sesi['id'];
             <div id="qr-reader" class="overflow-hidden rounded-xl border border-border bg-black/90"></div>
 
             <div class="flex flex-wrap gap-2">
-                <button type="button" id="btn-scan-start" class="btn-primary text-xs">Aktifkan Kamera</button>
-                <button type="button" id="btn-scan-stop" class="btn-secondary text-xs hidden">Jeda Kamera</button>
+                <button type="button" id="btn-scan-start" class="btn-primary">Aktifkan Kamera</button>
+                <button type="button" id="btn-scan-stop" class="btn-secondary hidden">Jeda Kamera</button>
             </div>
         </section>
 

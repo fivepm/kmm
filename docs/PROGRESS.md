@@ -1,10 +1,10 @@
 # PROGRESS
 
 ## Status saat ini
-- Fase selesai: Fase 6 — Passkey WebAuthn & Penyempurnaan Rilis (16 Desember 2026)
-- Fase berikutnya: Fase 7 — Notifikasi WhatsApp (PRD 6.11, 13)
-- Commit terakhir: `b5ab90b` — `fix(fase-6): matikan display_errors pada endpoint JSON agar respons tidak rusak`
-- Verifikasi terakhir: `php tests/run.php` lulus **60/60**; `php vendor/bin/phinx migrate -e development` sukses.
+- Fase selesai: Fase 7 — Notifikasi WhatsApp & Penyempurnaan UI (17 Desember 2026)
+- Fase berikutnya: Pemeliharaan & uji browser manual
+- Commit terakhir: `03fd9ad` — `build(assets): kompilasi ulang CSS Tailwind untuk saklar WhatsApp`
+- Verifikasi terakhir: `php tests/run.php` lulus **67/67**; `cmd /c npm run build` sukses.
 
 ## Riwayat fase
 - Fase 1 (16 Desember 2026): Struktur PHP native, 25 migrasi awal, `KetuaSeeder`, autentikasi QR + PIN, matriks hak akses, middleware, `Scope`, `AuditLog::catat()`, layout sidebar/navbar peserta, dan runner tes.
@@ -13,6 +13,7 @@
 - Fase 4 (16 Desember 2026): Event Besar, multi-sesi presensi, Form Builder ala Google Form, form respons + shodaqoh event, konfirmasi shodaqoh bendahara, rekap, dan ekspor CSV aman.
 - Fase 5 (16 Desember 2026): Kas Desa (`cash`/`saldo`, soft delete `dihapus_at`, ekspor CSV aman), Shodaqoh Kas (input langsung & konfirmasi idempoten ke kas), Tabungan Peserta (`SELECT ... FOR UPDATE` anti-negatif, pencarian minimal), Notulensi + daftar hadir + lampiran dokumen privat + ekspor PDF Dompdf (kop surat & TTD), Log Aktivitas (`ketua_desa`), dan tombol Tampilkan QR di profil peserta.
 - Fase 6 (16 Desember 2026): Passkey WebAuthn (`lbuchs/webauthn`), login langsung tanpa QR/PIN, pencabutan passkey saat reset PIN/regenerasi QR, PWA (`manifest.webmanifest` + `sw.js` minimal), header keamanan & CSP, pembersihan `login_attempts`, cadangan database (`bin/backup.php`), `docs/DEPLOY.md`, serta tes matriks hak akses semua route dan IDOR.
+- Fase 7 & Penyempurnaan UI (17 Desember 2026): Notifikasi WhatsApp (`LogWaGateway`, `SyncraftGateway`, `WaQueue`, `WaTemplate`, `WaTemplateSeeder`, `bin/wa-kirim.php`, `bin/wa-pengingat.php`), perapian palet netral satu aksen (`#0f766e` / `#14b8a6`), perbaikan kelas view & dukungan mode gelap, aksesibilitas (`skip-link`, `Escape` sidebar, tunggal `<h1>`), perbaikan `Request::queryParam()` di 4 controller, serta restrukturisasi menu sidebar (ikon `/foto`, menu utama WhatsApp, accordion akun ke atas).
 
 ## Peta kode
 *(Berdasarkan graf kode `graphify-out/graph.json`: 2.781 node, 7.530 edge, 191 komunitas)*
@@ -60,7 +61,7 @@ php vendor/bin/phinx seed:run -s KetuaSeeder -e development
 php -S 127.0.0.1:8000 -t public
 php tests/run.php
 ```
-- Hasil tes terakhir: **60 lulus, 0 gagal** (`kmm_test` via `TEST_DB_NAME`, transaksi + rollback).
+- Hasil tes terakhir: **67 lulus, 0 gagal** (`kmm_test` via `TEST_DB_NAME`, transaksi + rollback).
 
 ## Masalah diketahui dan utang teknis
 - **Audit graf kode (`graphify`):** seluruh endpoint tulis (`POST`) melewati `CsrfMiddleware`, `ReadOnlyPembinaMiddleware`, `auth`/`auth:user`/`auth:peserta`/`guest`, dan `can:<resource>,<ability>` (kecuali `/passkey/*` yang memakai `auth` + validasi pemilik akun); seluruh 20 service penulis Fase 1–6 memanggil `AuditLog::catat()` di dalam `Database::transaction()` tanpa data rahasia.

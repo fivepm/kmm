@@ -23,6 +23,14 @@ return [
         'description' => 'Kelola data peserta, foto, kategori usia, dan QR pribadi.',
         'items' => ['Data peserta dan foto rasio 3x4', 'Filter kategori usia', 'Cetak QR pribadi peserta'],
     ],
+    '/foto' => [
+        'title' => 'Permohonan Foto',
+        'group' => 'Data Master',
+        'phase' => 2,
+        'icon' => 'camera',
+        'description' => 'Proses permohonan pergantian foto peserta rasio 3x4.',
+        'items' => ['Pratinjau foto lama dan baru', 'Setujui atau tolak dengan alasan'],
+    ],
     '/kategori-usia' => [
         'title' => 'Kategori Usia',
         'group' => 'Data Master',

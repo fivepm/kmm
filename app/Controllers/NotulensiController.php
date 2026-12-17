@@ -31,11 +31,11 @@ final class NotulensiController extends BaseController
         $principal = $this->requirePrincipal();
         $desaId = (int) ($principal['desa_id'] ?? 1);
         $filters = [
-            'q' => trim((string) $request->query('q', '')),
-            'dari' => trim((string) $request->query('dari', '')),
-            'sampai' => trim((string) $request->query('sampai', '')),
+            'q' => trim((string) $request->queryParam('q', '')),
+            'dari' => trim((string) $request->queryParam('dari', '')),
+            'sampai' => trim((string) $request->queryParam('sampai', '')),
         ];
-        $page = max(1, (int) $request->query('page', 1));
+        $page = max(1, (int) $request->queryParam('page', 1));
         $daftar = Notulensi::paginate($desaId, $filters, $page, 15);
 
         return $this->render($request, 'notulensi/index', [

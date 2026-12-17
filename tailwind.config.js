@@ -15,6 +15,8 @@ module.exports = {
         foreground: 'var(--color-foreground)',
         card: 'var(--color-card)',
         muted: 'var(--color-muted)',
+        'muted-foreground': 'var(--color-muted-foreground)',
+        'on-primary': 'var(--color-on-primary)',
         border: 'var(--color-border)',
         destructive: 'var(--color-destructive)',
         'primary-soft': 'var(--color-primary-soft)',

@@ -13,7 +13,7 @@ declare(strict_types=1);
                 <span class="icon-tile"><?= icon_svg('key-round') ?></span>
                 <div>
                     <p class="eyebrow">Keamanan Akun</p>
-                    <h1 class="mt-0.5 font-heading text-2xl font-bold">Passkey (Biometrik)</h1>
+                    <h2 class="mt-0.5 font-heading text-2xl font-bold"><?= e('Passkey (Biometrik)') ?></h2>
                     <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
                         Daftarkan passkey perangkat (sidik jari, Face ID, atau PIN perangkat) untuk masuk langsung tanpa memindai QR dan PIN.
                     </p>
@@ -80,7 +80,7 @@ declare(strict_types=1);
                         <?php if (!$isReadOnlyPembina): ?>
                             <form method="post" action="/passkey/<?= e((string) $pk['id']) ?>/hapus" data-confirm="Hapus passkey perangkat ini?">
                                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                                <button type="submit" class="btn-danger px-3 py-1.5 text-xs">
+                                <button type="submit" class="btn-danger px-3 text-xs">
                                     Hapus
                                 </button>
                             </form>

@@ -9,13 +9,11 @@ $nama = (string) ($principal['nama'] ?? '');
 $kelompok = (string) ($principal['kelompok_nama'] ?? '-');
 ?>
 <div class="space-y-6">
-    <section class="brand-surface relative overflow-hidden rounded-2xl p-6 shadow-sm">
-        <div class="brand-pattern pointer-events-none absolute inset-0 opacity-50" aria-hidden="true"></div>
-        <div class="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" aria-hidden="true"></div>
+    <section class="brand-surface relative overflow-hidden rounded-2xl p-6">
         <div class="relative flex items-start justify-between gap-4">
             <div class="min-w-0">
-                <p class="text-sm text-white/75">Assalamu'alaikum,</p>
-                <h1 class="mt-1 break-words font-heading text-2xl font-bold text-white"><?= e($nama) ?></h1>
+                <p class="text-sm text-white/80">Assalamu'alaikum,</p>
+                <h2 class="mt-1 break-words font-heading text-2xl font-bold text-white"><?= e($nama) ?></h2>
                 <div class="mt-3 flex flex-wrap gap-2">
                     <span class="brand-chip"><?= icon_svg('user', 'h-3.5 w-3.5') ?>Peserta</span>
                     <span class="brand-chip"><?= icon_svg('users', 'h-3.5 w-3.5') ?><?= e($kelompok) ?></span>
@@ -82,7 +80,7 @@ $kelompok = (string) ($principal['kelompok_nama'] ?? '-');
                         <?php elseif (!empty($ev['izin_status'])): ?>
                             <span class="badge-warning uppercase">Izin: <?= e((string) $ev['izin_status']) ?></span>
                         <?php else: ?>
-                            <a href="/izin" class="btn-secondary px-2.5 py-1 text-xs">Izin</a>
+                            <a href="/izin" class="btn-secondary px-3 text-sm">Izin</a>
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>

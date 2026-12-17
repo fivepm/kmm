@@ -67,7 +67,7 @@ $eventsBesar = $eventsBesar ?? [];
                         </div>
 
                         <div class="pt-1">
-                            <a href="/event/besar/<?= e((string) $eb['id']) ?>/form" class="btn-primary px-3 py-1.5 text-xs">
+                            <a href="/event/besar/<?= e((string) $eb['id']) ?>/form" class="btn-primary px-3 text-xs">
                                 <?= $kehadiran !== null ? 'Lihat / Ubah Respons' : 'Isi Form Event' ?>
                             </a>
                         </div>
@@ -123,7 +123,7 @@ $eventsBesar = $eventsBesar ?? [];
 
                     <?php if ($presensi === null && $izin === null && ($ev['status'] ?? '') === 'terbuka' && !$selesai): ?>
                         <div class="pt-1">
-                            <a href="/izin" class="btn-secondary px-3 py-1.5 text-xs">Ajukan Izin</a>
+                            <a href="/izin" class="btn-secondary px-3 text-xs">Ajukan Izin</a>
                         </div>
                     <?php endif; ?>
                 </article>

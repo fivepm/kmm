@@ -12,7 +12,7 @@ $items = [
     ['label' => 'Profil/QR', 'route' => '/profil', 'icon' => 'qr-code'],
 ];
 ?>
-<nav class="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(76,29,149,0.08)]" aria-label="Navigasi bawah">
+<nav class="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]" aria-label="Navigasi bawah">
     <div class="mx-auto flex max-w-xl items-stretch justify-between gap-1 px-2 py-1.5">
         <?php foreach ($items as $item): ?>
             <?php $active = $currentPath === $item['route']; ?>

@@ -19,7 +19,7 @@ $home = $isPeserta ? '/beranda' : '/dashboard';
             <?php endif; ?>
             <div class="min-w-0 flex-1">
                 <p class="eyebrow">Profil</p>
-                <h1 class="mt-0.5 break-words font-heading text-2xl font-bold"><?= e($nama) ?></h1>
+                <h2 class="mt-0.5 break-words font-heading text-2xl font-bold"><?= e($nama) ?></h2>
                 <div class="mt-2 flex flex-wrap gap-2">
                     <span class="badge"><?= e($roleLabel) ?></span>
                     <?php if (!empty($principal['kelompok_nama'])): ?>
@@ -131,19 +131,6 @@ $home = $isPeserta ? '/beranda' : '/dashboard';
                     <?php endif; ?>
 
                     <a href="/foto" class="btn-secondary mt-4"><?= icon_svg('camera', 'h-4 w-4') ?>Buka Halaman Foto Saya</a>
-                </div>
-            </div>
-        </section>
-    <?php else: ?>
-        <section class="card" aria-labelledby="passkey-profile-title">
-            <div class="flex items-start gap-4">
-                <span class="icon-tile"><?= icon_svg('fingerprint') ?></span>
-                <div class="min-w-0 flex-1">
-                    <h2 id="passkey-profile-title" class="font-heading text-lg font-semibold">Passkey</h2>
-                    <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                        Pendaftaran passkey (WebAuthn) akan tersedia pada Fase 6 untuk masuk lebih cepat tanpa mengetik PIN.
-                    </p>
-                    <a href="/passkey" class="btn-secondary mt-4"><?= icon_svg('fingerprint') ?>Buka Pengaturan Passkey</a>
                 </div>
             </div>
         </section>
