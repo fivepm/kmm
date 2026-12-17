@@ -90,7 +90,7 @@ Field: kelompok, nama, tempat lahir, tanggal lahir, jenis kelamin (L/P), domisil
 
 ## Notifikasi WhatsApp
 
-- Kirim lewat gateway WhatsApp pihak ketiga memakai HTTP API (cURL). Buat interface `WaGateway` dengan satu adapter per penyedia; pilih adapter dari `WA_PROVIDER`. Kredensial hanya dari `.env` (`WA_API_URL`, `WA_API_TOKEN`), jangan disimpan di database atau ditulis ke log.
+- Notifikasi WhatsApp **sudah aktif** (Fase 7) dengan dua adapter: `log` (bawaan pengembangan) dan `syncraft` (produksi, `https://api.getsyncraft.com/v1`). Kirim lewat gateway WhatsApp pihak ketiga memakai HTTP API (cURL) melalui interface `WaGateway`; pilih adapter dari `WA_PROVIDER`. Kredensial hanya dari `.env` (`WA_API_URL`, `WA_API_TOKEN`), jangan disimpan di database atau ditulis ke log.
 - Controller dan service TIDAK memanggil API gateway langsung. Mereka memasukkan pesan ke `wa_outbox` (dalam transaksi database yang sama dengan aksi pemicu) lewat satu helper `WaQueue::tambah()`.
 - Pengiriman dilakukan skrip cron `bin/wa-kirim.php` (jalan tiap menit): ambil batch kecil (mis. 20 pesan, batas waktu eksekusi di bawah 50 detik), tandai `diproses` secara atomik agar tidak terkirim ganda bila cron tumpang tindih, beri jeda acak 2-5 detik antar pesan, ulangi maksimal 3 kali dengan jeda bertahap, lalu set `terkirim` atau `gagal` beserta galatnya.
 - Hormati `wa_aktif` di `settings` dan `wa_template.aktif` per jenis; bila nonaktif, pesan tidak dimasukkan ke antrean.

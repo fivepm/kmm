@@ -34,16 +34,19 @@ Dokumen ini berisi langkah pemasangan, konfigurasi cron, cadangan & pemulihan da
    KETUA_NAMA=
    KETUA_PIN=
    KETUA_QR_TOKEN=
-   WA_PROVIDER=
-   WA_API_URL=
+   WA_PROVIDER=syncraft
+   WA_API_URL=https://api.getsyncraft.com/v1
    WA_API_TOKEN=
+   WA_BATCH=10
+   WA_JEDA_MIN=3
+   WA_JEDA_MAX=6
    WEBAUTHN_RP_ID=domain-anda.id
    WEBAUTHN_RP_NAME=
    WEBAUTHN_ORIGIN=https://domain-anda.id
    ```
    - `KETUA_QR_TOKEN` boleh dikosongkan agar digenerate otomatis saat seeder dijalankan.
    - `WEBAUTHN_RP_ID` diisi domain tanpa protokol/port (mis. `kmm.desa.id`), dan `WEBAUTHN_ORIGIN` diisi URL lengkap dengan `https://` tanpa garis miring di akhir.
-   - `WA_*` disiapkan untuk Fase 7 (boleh dikosongkan pada rilis Fase 6).
+   - `WA_PROVIDER` diisi `syncraft` di produksi (atau `log` untuk uji lokal). `WA_API_TOKEN` diisi API key dari penyedia, sedangkan `WA_BATCH`, `WA_JEDA_MIN`, dan `WA_JEDA_MAX` mengatur batas batch dan jeda antar pesan.
 5. **Atur izin folder `storage/`** agar dapat ditulis oleh PHP (umumnya `0750` atau `0755`):
    ```bash
    chmod -R 750 storage
@@ -56,12 +59,18 @@ Dokumen ini berisi langkah pemasangan, konfigurasi cron, cadangan & pemulihan da
    ```bash
    php vendor/bin/phinx migrate -e production
    ```
-7. **Jalankan seeder akun Ketua KMM Desa:**
+7. **Jalankan seeder akun Ketua KMM Desa dan template WhatsApp:**
    ```bash
    php vendor/bin/phinx seed:run -s KetuaSeeder -e production
+   php vendor/bin/phinx seed:run -s WaTemplateSeeder -e production
    ```
    - Catat/cetak token QR mentah Ketua KMM Desa yang tampil sekali di terminal.
-   - Setelah seeder berhasil, hapus atau kosongkan `KETUA_PIN` dan `KETUA_QR_TOKEN` di `.env`, lalu minta Ketua KMM Desa login dan mengganti PIN bila perlu.
+   - Setelah `KetuaSeeder` berhasil, hapus atau kosongkan `KETUA_PIN` dan `KETUA_QR_TOKEN` di `.env`, lalu minta Ketua KMM Desa login dan mengganti PIN bila perlu.
+   - Uji koneksi WhatsApp ke nomor Anda sendiri sebelum mengaktifkan saklar global:
+     ```bash
+     php bin/wa-tes.php 0812xxxxxxxx "Uji koneksi WhatsApp KMM"
+     ```
+     (Ketik `ya` saat diminta konfirmasi.)
 
 ---
 
@@ -78,10 +87,13 @@ Tambahkan cron berikut di panel hosting (ganti `/path/ke/app` dengan path absolu
 
 # 3. Pembersihan log percobaan login (> 30 hari) harian pukul 03:00 WIB
 0 3 * * * php /path/ke/app/bin/cleanup-login-attempts.php >> /path/ke/app/storage/logs/cron.log 2>&1
-```
 
-> [!NOTE]
-> Cron pengiriman dan pengingat WhatsApp (`bin/wa-kirim.php` dan `bin/wa-pengingat.php`) akan ditambahkan pada **Fase 7** setelah penyedia gateway WhatsApp ditentukan.
+# 4. Kirim antrean WhatsApp (setiap menit)
+* * * * * php /path/ke/app/bin/wa-kirim.php >> /path/ke/app/storage/logs/cron.log 2>&1
+
+# 5. Jadwalkan pengingat event dan deadline form H-n (setiap hari pukul 08:00 WIB)
+0 8 * * * php /path/ke/app/bin/wa-pengingat.php >> /path/ke/app/storage/logs/cron.log 2>&1
+```
 
 ### Cara Memeriksa Cron Berjalan
 1. Jalankan manual satu kali lewat SSH untuk memastikan tidak ada galat PHP:
@@ -123,3 +135,4 @@ Tambahkan cron berikut di panel hosting (ganti `/path/ke/app` dengan path absolu
 - [ ] Unggah foto peserta (crop 3:4) dan scan presensi QR (`html5-qrcode`) berfungsi di perangkat seluler.
 - [ ] Uji instalasi PWA ("Tambahkan ke Layar Utama" / Install App) muncul di browser mobile/desktop.
 - [ ] Periksa `storage/logs/cron.log` dan `storage/backups/` setelah jadwal cron pertama berjalan.
+- [ ] Uji kirim satu pesan via `php bin/wa-tes.php`, aktifkan saklar global di menu **Pengaturan → Notifikasi WhatsApp → Pengaturan**, lalu pastikan `wa-kirim.php` memproses baris `antri` menjadi `terkirim` di **Riwayat Pengiriman** tanpa galat di `storage/logs/wa-error.log`.
