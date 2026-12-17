@@ -21,7 +21,7 @@ declare(strict_types=1);
         </div>
     </noscript>
 
-    <div id="scan-panel" class="space-y-4">
+    <div id="scan-panel" class="space-y-4" data-stagger>
         <div class="qr-reader-shell" data-scanning="false">
             <div id="qr-reader" class="w-full p-2"></div>
             <div class="qr-idle">
@@ -34,7 +34,7 @@ declare(strict_types=1);
         <p id="scan-status" class="min-h-[24px] text-sm text-[var(--color-muted-foreground)]" aria-live="polite"></p>
 
         <div class="grid gap-2">
-            <button type="button" id="btn-start-camera" class="btn-primary w-full">
+            <button type="button" id="btn-start-camera" class="btn-primary btn-magnetic w-full">
                 <?= icon_svg('camera') ?>
                 Mulai Kamera
             </button>

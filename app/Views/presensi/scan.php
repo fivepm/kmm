@@ -31,7 +31,7 @@ $sesiId = (int) $sesi['id'];
         <section class="card space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="font-heading text-base font-semibold">Kamera QR</h3>
-                <span id="scan-status-badge" class="badge-info">Menyiapkan kamera...</span>
+                <span id="scan-status-badge" class="badge-info gap-1.5"><span class="status-dot-pulse" aria-hidden="true"></span>Menyiapkan kamera...</span>
             </div>
 
             <div id="qr-reader" class="overflow-hidden rounded-xl border border-border bg-black/90"></div>
@@ -43,7 +43,7 @@ $sesiId = (int) $sesi['id'];
         </section>
 
         <section class="space-y-6">
-            <div id="last-scan-card" class="card hidden space-y-3">
+            <div id="last-scan-card" class="card hidden space-y-3 animate-scale-in">
                 <h3 class="font-heading text-base font-semibold">Hasil pindai terakhir</h3>
                 <div class="flex items-center gap-4">
                     <img id="last-scan-foto" src="" alt="Foto muda-mudi"

@@ -40,7 +40,7 @@ $roleLabel = Access::roleLabel($role);
 $kelompokLabel = $principal['kelompok_nama'] ?? null;
 $desaLabel = $principal['desa_nama'] ?? null;
 ?>
-<aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full transform flex-col border-r border-border bg-card transition-transform duration-300 ease-out lg:translate-x-0" aria-label="Navigasi utama">
+<aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full transform flex-col border-r border-border bg-card transition-transform duration-300 ease-out-expo lg:translate-x-0" aria-label="Navigasi utama">
     <div class="brand-surface relative overflow-hidden border-b border-white/10">
         <div class="relative flex min-h-[76px] items-center gap-3 px-4 py-3">
             <?php if (!empty($settings['logo_path'])): ?>

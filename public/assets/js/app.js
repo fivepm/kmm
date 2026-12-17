@@ -65,6 +65,11 @@
         var expanded = btn.getAttribute('aria-expanded') === 'true';
         btn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
         panel.classList.toggle('hidden', expanded);
+        if (!expanded) {
+          panel.classList.remove('animate-fade-up');
+          void panel.offsetWidth;
+          panel.classList.add('animate-fade-up');
+        }
         var chevron = btn.querySelector('[data-chevron]');
         if (chevron) {
           chevron.classList.toggle('rotate-180', !expanded);
@@ -309,6 +314,109 @@
     }
   }
 
+  function initMotion() {
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var nf = typeof Intl !== 'undefined' ? new Intl.NumberFormat('id-ID') : null;
+
+    function formatCount(val, prefix, suffix) {
+      var num = nf ? nf.format(Math.round(val)) : String(Math.round(val));
+      return (prefix || '') + num + (suffix || '');
+    }
+
+    var countEls = document.querySelectorAll('[data-count-up]');
+    countEls.forEach(function (el) {
+      var target = parseFloat(el.getAttribute('data-count-up') || '0');
+      if (!isFinite(target)) {
+        return;
+      }
+      var prefix = el.getAttribute('data-count-prefix') || '';
+      var suffix = el.getAttribute('data-count-suffix') || '';
+
+      if (reduced || target <= 0) {
+        el.textContent = formatCount(target, prefix, suffix);
+        return;
+      }
+
+      var start = null;
+      var duration = 680;
+      function step(ts) {
+        if (start === null) start = ts;
+        var p = Math.min(1, (ts - start) / duration);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = formatCount(target * eased, prefix, suffix);
+        if (p < 1) {
+          window.requestAnimationFrame(step);
+        } else {
+          el.textContent = formatCount(target, prefix, suffix);
+        }
+      }
+      el.textContent = formatCount(0, prefix, suffix);
+      window.requestAnimationFrame(step);
+    });
+
+    if (reduced) {
+      return;
+    }
+
+    document.documentElement.classList.add('motion-ready');
+
+    var staggers = document.querySelectorAll('[data-stagger]');
+    staggers.forEach(function (container) {
+      var children = container.children;
+      for (var i = 0; i < children.length; i++) {
+        children[i].style.setProperty('--stagger-delay', Math.min(i * 55, 440) + 'ms');
+      }
+    });
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        staggers.forEach(function (container) {
+          container.classList.add('is-entered');
+        });
+      });
+    });
+
+    var reveals = document.querySelectorAll('[data-reveal]');
+    if (reveals.length > 0) {
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-revealed');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+        reveals.forEach(function (el) {
+          io.observe(el);
+        });
+      } else {
+        reveals.forEach(function (el) {
+          el.classList.add('is-revealed');
+        });
+      }
+    }
+
+    document.querySelectorAll('.btn-magnetic').forEach(function (btn) {
+      btn.addEventListener('pointermove', function (e) {
+        if (e.pointerType && e.pointerType !== 'mouse') {
+          return;
+        }
+        var rect = btn.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        var dx = ((e.clientX - rect.left) / rect.width - 0.5) * 10;
+        var dy = ((e.clientY - rect.top) / rect.height - 0.5) * 8;
+        btn.style.setProperty('--mag-x', dx.toFixed(2) + 'px');
+        btn.style.setProperty('--mag-y', dy.toFixed(2) + 'px');
+        btn.style.setProperty('--mag-scale', '1.02');
+      });
+      btn.addEventListener('pointerleave', function () {
+        btn.style.setProperty('--mag-x', '0px');
+        btn.style.setProperty('--mag-y', '0px');
+        btn.style.setProperty('--mag-scale', '1');
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
     initSidebar();
@@ -318,5 +426,6 @@
     initConfirmForms();
     initPwa();
     initInstallPrompt();
+    initMotion();
   });
 })();

@@ -8,14 +8,14 @@ declare(strict_types=1);
 $nama = (string) ($principal['nama'] ?? '');
 $kelompok = (string) ($principal['kelompok_nama'] ?? '-');
 ?>
-<div class="space-y-6">
+<div class="space-y-6" data-stagger>
     <section class="brand-surface relative overflow-hidden rounded-2xl p-6">
         <div class="relative flex items-start justify-between gap-4">
             <div class="min-w-0">
                 <p class="text-sm text-white/80">Assalamu'alaikum,</p>
                 <h2 class="mt-1 break-words font-heading text-2xl font-bold text-white"><?= e($nama) ?></h2>
                 <div class="mt-3 flex flex-wrap gap-2">
-                    <span class="brand-chip"><?= icon_svg('user', 'h-3.5 w-3.5') ?>Muda-Mudi</span>
+                    <span class="brand-chip"><span class="status-dot-pulse bg-white" aria-hidden="true"></span>Muda-Mudi</span>
                     <span class="brand-chip"><?= icon_svg('users', 'h-3.5 w-3.5') ?><?= e($kelompok) ?></span>
                 </div>
             </div>
@@ -47,12 +47,12 @@ $kelompok = (string) ($principal['kelompok_nama'] ?? '-');
                 <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
                     QR pribadi dipakai untuk masuk dan presensi. Jangan bagikan QR Anda kepada orang lain.
                 </p>
-                <a href="/profil" class="btn-secondary mt-4"><?= icon_svg('qr-code') ?>Buka Profil/QR</a>
+                <a href="/profil" class="btn-secondary btn-magnetic mt-4"><?= icon_svg('qr-code') ?>Buka Profil/QR</a>
             </div>
         </div>
     </section>
 
-    <section class="card space-y-3" aria-labelledby="schedule-title">
+    <section class="card space-y-3" data-reveal aria-labelledby="schedule-title">
         <div class="flex items-center justify-between">
             <h2 id="schedule-title" class="font-heading text-base font-semibold">Kegiatan mendatang</h2>
             <a href="/event" class="text-sm font-semibold text-primary hover:underline">Lihat semua</a>

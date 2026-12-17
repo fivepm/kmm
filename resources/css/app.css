@@ -74,6 +74,7 @@
   --color-primary-soft: #ccfbf1;
   --color-accent-soft: #fef3c7;
   --color-destructive-soft: #fee2e2;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dark {
@@ -119,7 +120,33 @@
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-lg px-4 py-2 text-base font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-lg px-4 py-2 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-60;
+    transition: transform 240ms var(--ease-out-expo), opacity 180ms ease, background-color 180ms ease, box-shadow 240ms var(--ease-out-expo);
+  }
+
+  .btn:not(:disabled):hover {
+    transform: translate3d(0, -1px, 0) scale(1.02);
+  }
+
+  .btn:not(:disabled):active {
+    transform: translate3d(0, 0, 0) scale(0.98);
+  }
+
+  .btn svg {
+    transition: transform 240ms var(--ease-out-expo);
+  }
+
+  .btn:not(:disabled):hover svg {
+    transform: translate3d(2px, 0, 0);
+  }
+
+  .btn-magnetic {
+    transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(var(--mag-scale, 1));
+    will-change: transform;
+  }
+
+  .btn-magnetic:not(:disabled):hover {
+    transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(var(--mag-scale, 1.02));
   }
 
   .btn-primary {
@@ -209,10 +236,24 @@
 
   .icon-tile {
     @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary;
+    transition: transform 280ms var(--ease-out-expo);
   }
 
   .card-interactive {
-    @apply card transition-colors duration-200 hover:border-primary;
+    @apply card hover:border-primary hover:shadow-md;
+    transition: transform 280ms var(--ease-out-expo), box-shadow 280ms var(--ease-out-expo), border-color 200ms ease;
+  }
+
+  .card-interactive:hover {
+    transform: translate3d(0, -3px, 0);
+  }
+
+  .card-interactive:hover .icon-tile {
+    transform: scale(1.06);
+  }
+
+  .card-interactive:active {
+    transform: translate3d(0, -1px, 0);
   }
 
   .step-chip {
@@ -233,6 +274,27 @@
 
   .status-dot {
     @apply inline-block h-2 w-2 rounded-full bg-primary;
+  }
+
+  .status-dot-pulse {
+    @apply status-dot animate-pulse-soft;
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden rounded-lg bg-muted;
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+    transform: translate3d(-100%, 0, 0);
+    animation: shimmer-slide 1.4s var(--ease-out-expo) infinite;
+  }
+
+  .dark .skeleton::after {
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.1) 50%, transparent 100%);
   }
 
   .qr-reader-shell {
@@ -272,6 +334,33 @@
   .skip-link {
     @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--color-on-primary)];
   }
+}
+
+html.motion-ready [data-stagger] > * {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 440ms var(--ease-out-expo), transform 440ms var(--ease-out-expo);
+  transition-delay: var(--stagger-delay, 0ms);
+}
+
+html.motion-ready [data-stagger].is-entered > * {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+html.motion-ready [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition: opacity 480ms var(--ease-out-expo), transform 480ms var(--ease-out-expo);
+}
+
+html.motion-ready [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.swal2-popup {
+  animation: scale-in 260ms var(--ease-out-expo) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
