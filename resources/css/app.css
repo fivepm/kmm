@@ -359,8 +359,8 @@ html.motion-ready [data-reveal].is-revealed {
   transform: translate3d(0, 0, 0);
 }
 
-.swal2-popup {
-  animation: scale-in 260ms var(--ease-out-expo) both;
+.swal2-popup.swal2-show {
+  animation: scale-in 240ms var(--ease-out-expo);
 }
 
 @media (prefers-reduced-motion: reduce) {
