@@ -206,6 +206,109 @@
     }
   }
 
+  function initInstallPrompt() {
+    if (typeof window.Swal === 'undefined') {
+      return;
+    }
+
+    var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      || window.navigator.standalone === true;
+    if (isStandalone) {
+      return;
+    }
+
+    try {
+      if (localStorage.getItem('kmm-a2hs-installed') === '1') {
+        return;
+      }
+      var dismissedUntil = Number(localStorage.getItem('kmm-a2hs-dismissed-until') || '0');
+      if (dismissedUntil > Date.now()) {
+        return;
+      }
+    } catch (e) {
+      // abaikan bila localStorage tidak tersedia
+    }
+
+    var flashEl = document.getElementById('flash-data');
+    if (flashEl) {
+      try {
+        var flashes = JSON.parse(flashEl.textContent || '[]');
+        if (Array.isArray(flashes) && flashes.length > 0) {
+          return;
+        }
+      } catch (e) {
+        // abaikan
+      }
+    }
+
+    var markDismissed = function () {
+      try {
+        localStorage.setItem('kmm-a2hs-dismissed-until', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+      } catch (e) {}
+    };
+
+    var promptShown = false;
+
+    window.addEventListener('appinstalled', function () {
+      try {
+        localStorage.setItem('kmm-a2hs-installed', '1');
+      } catch (e) {}
+    });
+
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      if (promptShown) {
+        return;
+      }
+      promptShown = true;
+      var deferredPrompt = event;
+
+      window.Swal.fire({
+        icon: 'info',
+        title: 'Tambahkan ke Layar Utama',
+        text: 'Pasang aplikasi ini di layar utama perangkat Anda agar lebih mudah dan cepat dibuka.',
+        showCancelButton: true,
+        confirmButtonText: 'Tambahkan',
+        cancelButtonText: 'Nanti',
+        reverseButtons: true
+      }).then(function (result) {
+        if (result.isConfirmed && deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function (choice) {
+            if (choice && choice.outcome !== 'accepted') {
+              markDismissed();
+            }
+          }).catch(function () {});
+        } else {
+          markDismissed();
+        }
+      });
+    });
+
+    var ua = window.navigator.userAgent || '';
+    var isIos = /iPhone|iPad|iPod/i.test(ua) && !window.MSStream;
+    var isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
+    if (isIos && isSafari) {
+      window.addEventListener('load', function () {
+        if (promptShown) {
+          return;
+        }
+        promptShown = true;
+        window.Swal.fire({
+          icon: 'info',
+          title: 'Tambahkan ke Layar Utama',
+          text: 'Ketuk tombol Bagikan (Share) di Safari, lalu pilih "Tambah ke Layar Utama".',
+          showCancelButton: true,
+          confirmButtonText: 'Mengerti',
+          cancelButtonText: 'Nanti',
+          reverseButtons: true
+        }).then(function () {
+          markDismissed();
+        });
+      });
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
     initSidebar();
@@ -214,5 +317,6 @@
     initLogoutForms();
     initConfirmForms();
     initPwa();
+    initInstallPrompt();
   });
 })();
