@@ -80,11 +80,11 @@ final class TabunganController extends BaseController
             'jenis' => trim((string) $request->queryParam('jenis', '')),
         ];
         $page = max(1, (int) $request->queryParam('page', 1));
-        $data = TabunganPengajuan::listAdmin($desaId, $filters, $page, 25);
+        $pengajuan = TabunganPengajuan::listAdmin($desaId, $filters, $page, 25);
 
         return $this->render($request, 'tabungan/pengajuan', [
             'pageTitle' => 'Pengajuan Tabungan Muda-Mudi',
-            'data' => $data,
+            'pengajuan' => $pengajuan,
             'filters' => $filters,
             'canApprove' => Access::canPrincipal($principal, 'tabungan_pengajuan', 'U'),
             'menungguCount' => TabunganPengajuan::countMenunggu($desaId),

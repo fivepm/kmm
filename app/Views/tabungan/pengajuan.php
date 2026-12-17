@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * @var array{items: list<array<string, mixed>>, total: int, page: int, per_page: int, total_pages: int} $data
+ * @var array{items: list<array<string, mixed>>, total: int, page: int, per_page: int, total_pages: int} $pengajuan
  * @var array{status: string, jenis: string} $filters
  * @var bool $canApprove
  * @var int $menungguCount
@@ -68,14 +68,14 @@ declare(strict_types=1);
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
-                    <?php if ($data['items'] === []): ?>
+                    <?php if ($pengajuan['items'] === []): ?>
                         <tr>
                             <td colspan="<?= $canApprove ? 8 : 7 ?>" class="px-4 py-8 text-center text-[var(--color-muted-foreground)]">
                                 Belum ada data pengajuan tabungan.
                             </td>
                         </tr>
                     <?php else: ?>
-                        <?php foreach ($data['items'] as $row): ?>
+                        <?php foreach ($pengajuan['items'] as $row): ?>
                             <tr class="hover:bg-muted/50">
                                 <td class="whitespace-nowrap px-4 py-3 text-xs text-[var(--color-muted-foreground)]">
                                     <?= e((string) $row['created_at']) ?>
@@ -169,15 +169,15 @@ declare(strict_types=1);
             </table>
         </div>
 
-        <?php if ($data['total_pages'] > 1): ?>
+        <?php if ($pengajuan['total_pages'] > 1): ?>
             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-sm">
-                <span class="text-[var(--color-muted-foreground)]">Halaman <?= $data['page'] ?> dari <?= $data['total_pages'] ?> (<?= $data['total'] ?> data)</span>
+                <span class="text-[var(--color-muted-foreground)]">Halaman <?= $pengajuan['page'] ?> dari <?= $pengajuan['total_pages'] ?> (<?= $pengajuan['total'] ?> data)</span>
                 <div class="flex gap-2">
-                    <?php if ($data['page'] > 1): ?>
-                        <a href="/tabungan/pengajuan?<?= e(http_build_query(['status' => $filters['status'], 'jenis' => $filters['jenis'], 'page' => $data['page'] - 1])) ?>" class="btn-secondary px-3 py-1.5 text-xs">Sebelumnya</a>
+                    <?php if ($pengajuan['page'] > 1): ?>
+                        <a href="/tabungan/pengajuan?<?= e(http_build_query(['status' => $filters['status'], 'jenis' => $filters['jenis'], 'page' => $pengajuan['page'] - 1])) ?>" class="btn-secondary px-3 py-1.5 text-xs">Sebelumnya</a>
                     <?php endif; ?>
-                    <?php if ($data['page'] < $data['total_pages']): ?>
-                        <a href="/tabungan/pengajuan?<?= e(http_build_query(['status' => $filters['status'], 'jenis' => $filters['jenis'], 'page' => $data['page'] + 1])) ?>" class="btn-secondary px-3 py-1.5 text-xs">Berikutnya</a>
+                    <?php if ($pengajuan['page'] < $pengajuan['total_pages']): ?>
+                        <a href="/tabungan/pengajuan?<?= e(http_build_query(['status' => $filters['status'], 'jenis' => $filters['jenis'], 'page' => $pengajuan['page'] + 1])) ?>" class="btn-secondary px-3 py-1.5 text-xs">Berikutnya</a>
                     <?php endif; ?>
                 </div>
             </div>
