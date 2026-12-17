@@ -12,9 +12,10 @@ $nama = (string) ($principal['nama'] ?? '');
         <div class="flex flex-col items-center gap-3 text-center">
             <?php if ($isPeserta && is_array($peserta)): ?>
                 <img src="/peserta/<?= e((string) $peserta['id']) ?>/foto" alt="Foto <?= e($nama) ?>"
-                     class="h-28 w-28 shrink-0 rounded-full border-2 border-primary/30 object-cover object-top shadow-sm" width="112" height="112">
+                     class="aspect-square h-28 w-28 shrink-0 rounded-full border-2 border-primary/30 object-cover object-top shadow-sm"
+                     style="width: 7rem; height: 7rem;" width="112" height="112">
             <?php else: ?>
-                <span class="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-primary/30 bg-primary font-heading text-2xl font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e(inisial($nama)) ?></span>
+                <span class="flex aspect-square h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-primary/30 bg-primary font-heading text-2xl font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e(inisial($nama)) ?></span>
             <?php endif; ?>
             <div class="min-w-0 w-full">
                 <p class="eyebrow">Profil</p>

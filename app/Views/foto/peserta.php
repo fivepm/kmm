@@ -33,7 +33,7 @@ $labelStatus = static fn (string $status): string => match ($status) {
                     </p>
                 </div>
             </div>
-            <a href="/beranda" class="btn-secondary shrink-0">
+            <a href="/profil" class="btn-secondary shrink-0">
                 <?= icon_svg('arrow-right', 'h-4 w-4 rotate-180') ?>
                 Kembali
             </a>
