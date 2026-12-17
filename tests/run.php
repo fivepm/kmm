@@ -3481,6 +3481,7 @@ test('Profil peserta: tombol Tampilkan QR dan gambar QR presensi tersedia setela
 });
 
 require __DIR__ . '/fase6_tests.php';
+require __DIR__ . '/fase7_tests.php';
 
 // ============================================================================
 // Runner
