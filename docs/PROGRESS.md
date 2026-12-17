@@ -4,7 +4,7 @@
 - Fase selesai: Fase 7 — Notifikasi WhatsApp & Penyempurnaan UI (17 Desember 2026)
 - Fase berikutnya: Pemeliharaan & uji browser manual
 - Commit terakhir: `56fae45` — `ui: perbaiki token desain, view, sidebar, dan queryParam controller`
-- Verifikasi terakhir: `php tests/run.php` lulus **70/70**; `node --check public/assets/js/app.js` dan `cmd /c npm run build` sukses.
+- Verifikasi terakhir: `php tests/run.php` lulus **76/76**; `node --check public/assets/js/app.js` sukses.
 
 ## Riwayat fase
 - Fase 1 (16 Desember 2026): Struktur PHP native, 25 migrasi awal, `KetuaSeeder`, autentikasi QR + PIN, matriks hak akses, middleware, `Scope`, `AuditLog::catat()`, layout sidebar/navbar peserta, dan runner tes.
@@ -15,6 +15,7 @@
 - Fase 6 (16 Desember 2026): Passkey WebAuthn (`lbuchs/webauthn`), login langsung tanpa QR/PIN, pencabutan passkey saat reset PIN/regenerasi QR, PWA (`manifest.webmanifest` + `sw.js` minimal), header keamanan & CSP, pembersihan `login_attempts`, cadangan database (`bin/backup.php`), `docs/DEPLOY.md`, serta tes matriks hak akses semua route dan IDOR.
 - Fase 7 & Penyempurnaan UI (17 Desember 2026): Notifikasi WhatsApp (`LogWaGateway`, `SyncraftGateway`, `WaQueue`, `WaTemplate`, `WaTemplateSeeder`, `bin/wa-kirim.php`, `bin/wa-pengingat.php`), perapian palet netral satu aksen (`#0f766e` / `#14b8a6`), perbaikan kelas view & dukungan mode gelap, aksesibilitas (`skip-link`, `Escape` sidebar, tunggal `<h1>`), perbaikan `Request::queryParam()` di 4 controller, restrukturisasi menu sidebar (ikon `/foto`, menu utama WhatsApp, accordion akun ke atas), serta prompt PWA "Tambahkan ke Layar Utama" di `app.js`.
 - Perubahan Kebutuhan Tabungan (17 Desember 2026): Pengajuan setoran & penarikan tabungan oleh peserta (`tabungan_pengajuan`, migrasi `20261217000028`, `TabunganPengajuan`, `TabunganPengajuanService`, bukti transfer wajib untuk QRIS via `UploadBerkas`, persetujuan atomik & idempoten bendahara, badge menunggu di sidebar, dan 3 suite tes baru di `tests/tabungan_pengajuan_tests.php`).
+- Perubahan Login Ingat Perangkat (17 Desember 2026): `perangkat_login` (migrasi `20261217000029`), `PerangkatLogin`, `PerangkatLoginService` (cookie persisten `HttpOnly/Secure/SameSite=Lax`, rotasi validator, toleransi 60 detik, deteksi pemakaian ulang, pencabutan otomatis saat logout/reset PIN/regenerasi QR/nonaktif/cabut passkey), pengaturan masa berlaku peserta (90 hari) & non-peserta (30 hari) di `/pengaturan/situs`, halaman `/perangkat` ("Perangkat Saya"), `PinConfirmMiddleware` + `/auth/verifikasi-pin` untuk aksi sensitif non-peserta (15 menit), pembersihan cron di `bin/cleanup-login-attempts.php`, serta 6 suite tes di `tests/perangkat_login_tests.php`.
 
 ## Peta kode
 *(Berdasarkan graf kode `graphify-out/graph.json`: 2.781 node, 7.530 edge, 191 komunitas)*
@@ -62,7 +63,7 @@ php vendor/bin/phinx seed:run -s KetuaSeeder -e development
 php -S 127.0.0.1:8000 -t public
 php tests/run.php
 ```
-- Hasil tes terakhir: **70 lulus, 0 gagal** (`kmm_test` via `TEST_DB_NAME`, transaksi + rollback).
+- Hasil tes terakhir: **76 lulus, 0 gagal** (`kmm_test` via `TEST_DB_NAME`, transaksi + rollback).
 
 ## Masalah diketahui dan utang teknis
 - **Audit graf kode (`graphify`):** seluruh endpoint tulis (`POST`) melewati `CsrfMiddleware`, `ReadOnlyPembinaMiddleware`, `auth`/`auth:user`/`auth:peserta`/`guest`, dan `can:<resource>,<ability>` (kecuali `/passkey/*` yang memakai `auth` + validasi pemilik akun); seluruh 20 service penulis Fase 1–6 memanggil `AuditLog::catat()` di dalam `Database::transaction()` tanpa data rahasia.

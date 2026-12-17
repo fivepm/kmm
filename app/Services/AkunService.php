@@ -107,6 +107,17 @@ final class AkunService
         Database::transaction(function () use ($id, $data, $lama, $principal, $request): void {
             User::ubah($id, $data);
 
+            if ($data['aktif'] === 0) {
+                PerangkatLoginService::cabutSemua(
+                    'user',
+                    $id,
+                    'user',
+                    (int) $principal['id'],
+                    'Pencabutan perangkat karena penonaktifan akun ' . $data['nama'],
+                    $request
+                );
+            }
+
             AuditLog::catat(
                 'user',
                 (int) $principal['id'],
@@ -159,6 +170,17 @@ final class AkunService
         Database::transaction(function () use ($id, $aktif, $lama, $principal, $request): void {
             User::aturAktif($id, $aktif ? 1 : 0);
 
+            if (!$aktif) {
+                PerangkatLoginService::cabutSemua(
+                    'user',
+                    $id,
+                    'user',
+                    (int) $principal['id'],
+                    'Pencabutan perangkat karena penonaktifan akun ' . $lama['nama'],
+                    $request
+                );
+            }
+
             AuditLog::catat(
                 'user',
                 (int) $principal['id'],
@@ -195,6 +217,14 @@ final class AkunService
                 'user',
                 (int) $principal['id'],
                 'Pencabutan passkey karena reset PIN akun ' . $akun['nama'],
+                $request
+            );
+            PerangkatLoginService::cabutSemua(
+                'user',
+                $id,
+                'user',
+                (int) $principal['id'],
+                'Pencabutan perangkat karena reset PIN akun ' . $akun['nama'],
                 $request
             );
 
@@ -235,6 +265,14 @@ final class AkunService
                 'user',
                 (int) $principal['id'],
                 'Pencabutan passkey karena regenerasi QR akun ' . $akun['nama'],
+                $request
+            );
+            PerangkatLoginService::cabutSemua(
+                'user',
+                $id,
+                'user',
+                (int) $principal['id'],
+                'Pencabutan perangkat karena regenerasi QR akun ' . $akun['nama'],
                 $request
             );
 

@@ -15,6 +15,13 @@ return [
     'pending_key' => '_auth_pending',
     'csrf_key' => '_csrf_token',
     'flash_key' => '_flash',
+    'remember' => [
+        'cookie_name' => 'kmm_remember',
+        'grace_seconds' => 60,
+        'pin_confirm_ttl' => 900,
+        'default_peserta_days' => 90,
+        'default_user_days' => 30,
+    ],
     'webauthn' => [
         'rp_id' => Env::get('WEBAUTHN_RP_ID', 'localhost'),
         'rp_name' => Env::get('WEBAUTHN_RP_NAME', 'Aplikasi KMM'),

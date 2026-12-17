@@ -170,6 +170,19 @@ $nama = (string) ($principal['nama'] ?? '');
         </div>
     </section>
 
+    <section class="card" aria-labelledby="perangkat-profile-title">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-4">
+                <span class="icon-tile"><?= icon_svg('shield') ?></span>
+                <div>
+                    <h2 id="perangkat-profile-title" class="font-heading text-lg font-semibold">Perangkat Saya</h2>
+                    <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Lihat daftar perangkat yang ingat login otomatis atau cabut aksesnya.</p>
+                </div>
+            </div>
+            <a href="/perangkat" class="btn-secondary shrink-0">Kelola Perangkat</a>
+        </div>
+    </section>
+
     <section class="card" aria-labelledby="logout-title">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-start gap-4">

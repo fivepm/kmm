@@ -66,6 +66,7 @@ return [
             ['label' => 'QRIS', 'route' => '/pengaturan/qris', 'resource' => 'pengaturan_situs', 'ability' => 'R'],
             ['label' => 'Log Aktivitas', 'route' => '/log', 'resource' => 'log_aktivitas', 'ability' => 'R'],
             ['label' => 'Passkey', 'route' => '/passkey', 'resource' => null, 'ability' => 'R'],
+            ['label' => 'Perangkat Saya', 'route' => '/perangkat', 'resource' => null, 'ability' => 'R'],
         ],
     ],
 ];

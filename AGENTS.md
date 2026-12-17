@@ -32,7 +32,7 @@ Front controller `public/index.php` dengan router ringan. Controller tipis, logi
 4. Token QR: acak minimal 32 byte (`random_bytes`), simpan hanya hash SHA-256. Token mentah tidak pernah disimpan atau dicatat di log.
 5. PIN disimpan dengan `password_hash()`; batasi percobaan login (kunci sementara per akun dan per IP).
 6. Peserta login hanya dengan QR (tanpa PIN). Non-peserta: QR + PIN. Passkey (WebAuthn) sebagai fast-login untuk keduanya.
-7. Sesi: cookie `HttpOnly`, `Secure`, `SameSite=Lax`; regenerasi session ID saat login; token CSRF di semua form POST.
+7. Sesi: cookie `HttpOnly`, `Secure`, `SameSite=Lax`; regenerasi session ID saat login; token CSRF di semua form POST. Cookie ingat perangkat (`perangkat_login`) menyimpan `selector` dan `validator` acak (hanya hash SHA-256 `validator_hash` yang disimpan di DB, dibandingkan dengan `hash_equals`), dirotasi setiap pemulihan sesi dengan toleransi 60 detik untuk `prev_validator_hash`, dan aksi sensitif non-peserta meminta PIN ulang bila sesi berasal dari ingat perangkat (> 15 menit).
 8. Escape semua output HTML. Validasi tipe, ukuran, dan ekstensi upload; simpan di `storage/uploads`, bukan di folder publik bila tidak perlu.
 9. Uang selalu integer rupiah (`BIGINT`), tidak pernah float. Operasi yang menyentuh saldo atau konfirmasi shodaqoh memakai transaksi database.
 10. Jangan membaca, mencetak, atau meng-commit `.env`. Sediakan `.env.example` tanpa nilai rahasia.

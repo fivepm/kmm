@@ -24,6 +24,7 @@ $iconHref = !empty($settings['logo_path'])
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e($csrfToken ?? '') ?>">
+    <meta name="pin-reverify-required" content="<?= \App\Services\Auth::needsPinReverification() ? '1' : '0' ?>">
     <meta name="theme-color" content="#0F766E">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" type="image/png" href="<?= e($iconHref) ?>">

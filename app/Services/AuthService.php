@@ -66,6 +66,7 @@ final class AuthService
 
             Auth::start($principal);
             \App\Core\Session::put('peserta_qr_raw', $rawToken);
+            (new PerangkatLoginService())->terbitkan('peserta', (int) $peserta['id'], $request);
 
             return [
                 'ok' => true,
@@ -211,7 +212,8 @@ final class AuthService
         });
 
         Session::forget($pendingKey);
-        Auth::start($principal);
+        Auth::start($principal, true);
+        (new PerangkatLoginService())->terbitkan('user', (int) $user['id'], $request);
 
         return [
             'ok' => true,
@@ -291,7 +293,8 @@ final class AuthService
         });
 
         Session::forget($pendingKey);
-        Auth::start($principal);
+        Auth::start($principal, true);
+        (new PerangkatLoginService())->terbitkan('user', (int) $user['id'], $request);
 
         return [
             'ok' => true,
@@ -310,6 +313,8 @@ final class AuthService
             $actorType = $principal['type'] === 'peserta' ? 'peserta' : 'user';
             $entitas = $actorType === 'peserta' ? 'peserta' : 'users';
 
+            (new PerangkatLoginService())->cabutSaatIni($actorType, (int) $principal['id'], $request);
+
             Database::transaction(function () use ($principal, $actorType, $entitas, $request): void {
                 AuditLog::catat(
                     $actorType,
@@ -325,9 +330,107 @@ final class AuthService
                     $request->userAgent()
                 );
             });
+        } else {
+            PerangkatLoginService::clearCookie();
         }
 
         Auth::logout();
+    }
+
+    /**
+     * Verifikasi PIN ulang untuk aksi sensitif saat sesi berasal dari token ingat perangkat.
+     *
+     * @param array<string, mixed> $principal
+     * @return array<string, mixed>
+     */
+    public function verifikasiPinUlang(string $pin, array $principal, Request $request): array
+    {
+        if (($principal['type'] ?? '') !== 'user') {
+            return $this->error('forbidden', 'Verifikasi PIN hanya berlaku untuk akun non-peserta.');
+        }
+
+        $ip = $request->ip();
+        if ($this->throttle->tooManyFailures($ip)) {
+            return $this->error('rate_limited', 'Terlalu banyak percobaan. Coba lagi beberapa saat lagi.');
+        }
+
+        $pinLength = (int) Config::get('auth.pin_length', 6);
+        if (preg_match('/^\d{' . $pinLength . '}$/', $pin) !== 1) {
+            return $this->error('pin_format', 'PIN harus ' . $pinLength . ' digit angka.');
+        }
+
+        $user = User::findById((int) $principal['id']);
+        if ($user === null || (int) $user['aktif'] !== 1 || !User::hasValidScope($user)) {
+            return $this->error('akun_nonaktif', 'Akun tidak aktif.');
+        }
+
+        if ($user['pin_hash'] === null || (string) $user['pin_hash'] === '') {
+            return $this->error('pin_belum_dibuat', 'Akun ini belum memiliki PIN.');
+        }
+
+        $nowTs = time();
+        $lockedUntilTs = $user['locked_until'] !== null ? strtotime((string) $user['locked_until']) : null;
+        if ($lockedUntilTs !== null && $lockedUntilTs > $nowTs) {
+            return $this->lockedError($lockedUntilTs);
+        }
+
+        if ($lockedUntilTs !== null && $lockedUntilTs <= $nowTs) {
+            User::resetLock((int) $user['id']);
+            $user['failed_pin_attempts'] = 0;
+        }
+
+        if (!password_verify($pin, (string) $user['pin_hash'])) {
+            $attempts = (int) $user['failed_pin_attempts'] + 1;
+            $maxAttempts = (int) Config::get('auth.max_pin_attempts', 5);
+            $lockedUntil = null;
+
+            if ($attempts >= $maxAttempts) {
+                $lockedUntilTs = $nowTs + ((int) Config::get('auth.lock_minutes', 15) * 60);
+                $lockedUntil = date('Y-m-d H:i:s', $lockedUntilTs);
+            }
+
+            Database::transaction(function () use ($user, $attempts, $lockedUntil, $ip): void {
+                User::updateFailedPin((int) $user['id'], $attempts, $lockedUntil);
+                LoginAttempt::record($ip, (string) $user['qr_token_hash'], false);
+            });
+
+            if ($lockedUntil !== null) {
+                return $this->lockedError($lockedUntilTs);
+            }
+
+            $remaining = max(0, $maxAttempts - $attempts);
+            return [
+                'ok' => false,
+                'code' => 'pin_salah',
+                'message' => 'PIN salah. Sisa percobaan: ' . $remaining . '.',
+                'attempts_left' => $remaining,
+            ];
+        }
+
+        Database::transaction(function () use ($user, $ip, $request): void {
+            User::resetLock((int) $user['id']);
+            AuditLog::catat(
+                'user',
+                (int) $user['id'],
+                'auth',
+                'pin.reverify',
+                'users',
+                (int) $user['id'],
+                null,
+                ['verified_at' => date('Y-m-d H:i:s')],
+                'Verifikasi PIN ulang untuk aksi sensitif berhasil',
+                $ip,
+                $request->userAgent()
+            );
+        });
+
+        Auth::markPinVerified();
+
+        return [
+            'ok' => true,
+            'code' => 'pin_verified',
+            'message' => 'PIN terverifikasi.',
+        ];
     }
 
     /** @return array<string, mixed> */

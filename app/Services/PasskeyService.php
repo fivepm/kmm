@@ -353,6 +353,7 @@ final class PasskeyService
 
         Auth::start($principal);
         Session::forget('peserta_qr_raw');
+        (new PerangkatLoginService())->terbitkan($ownerType, $ownerId, $request);
 
         $redirect = $ownerType === 'peserta' ? '/beranda' : '/dashboard';
 
@@ -389,6 +390,15 @@ final class PasskeyService
                 $alasan,
                 $request->ip(),
                 $request->userAgent()
+            );
+
+            PerangkatLoginService::cabutSemua(
+                $ownerType,
+                $ownerId,
+                $actorType,
+                $actorId,
+                $alasan,
+                $request
             );
         }
 

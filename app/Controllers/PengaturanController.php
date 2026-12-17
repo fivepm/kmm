@@ -51,6 +51,26 @@ final class PengaturanController extends BaseController
         return Response::redirect('/pengaturan/situs');
     }
 
+    public function simpanIngatPerangkat(Request $request): Response
+    {
+        $principal = $this->requirePrincipal();
+
+        try {
+            (new PengaturanService())->simpanIngatPerangkat(
+                (int) $request->input('ingat_perangkat_peserta_hari', 0),
+                (int) $request->input('ingat_perangkat_user_hari', 0),
+                $principal,
+                $request
+            );
+        } catch (ValidasiException $exception) {
+            return $this->renderSitus($request, $exception->errors(), $exception->getMessage());
+        }
+
+        Flash::success('Masa berlaku ingat perangkat diperbarui.');
+
+        return Response::redirect('/pengaturan/situs');
+    }
+
     public function qris(Request $request): Response
     {
         return $this->renderQris($request);
@@ -214,6 +234,8 @@ final class PengaturanController extends BaseController
             'pageTitle' => 'Nama & Logo Web',
             'namaWeb' => (string) (Setting::get('nama_web') ?? ''),
             'logoPath' => Setting::get('logo_path'),
+            'ingatPerangkatPesertaHari' => (int) (Setting::get('ingat_perangkat_peserta_hari', '90') ?? 90),
+            'ingatPerangkatUserHari' => (int) (Setting::get('ingat_perangkat_user_hari', '30') ?? 30),
             'errors' => $errors,
             'pesanGalat' => $pesanGalat,
             'bisaUbah' => Access::canPrincipal($principal, 'pengaturan_situs', 'U'),

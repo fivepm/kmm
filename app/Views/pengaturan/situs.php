@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 /** @var string $namaWeb */
 /** @var string|null $logoPath */
+/** @var int $ingatPerangkatPesertaHari */
+/** @var int $ingatPerangkatUserHari */
 /** @var array<string, string> $errors */
 /** @var string|null $pesanGalat */
 /** @var bool $bisaUbah */
@@ -76,5 +78,38 @@ declare(strict_types=1);
                 <?php endif; ?>
             </form>
         </div>
+    </section>
+
+    <section class="card">
+        <h3 class="font-heading text-base font-semibold">Masa berlaku ingat perangkat</h3>
+        <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
+            Mengatur batas maksimal sesi ingat perangkat (dalam hari, 1–365) sebelum pengguna diminta login ulang.
+        </p>
+        <form method="post" action="/pengaturan/situs/sesi" class="mt-4 space-y-4" novalidate>
+            <?= csrf_field() ?>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="ingat_perangkat_peserta_hari" class="label">Peserta (hari)</label>
+                    <input id="ingat_perangkat_peserta_hari" name="ingat_perangkat_peserta_hari" type="number" min="1" max="365" class="input" required
+                           value="<?= e((string) $ingatPerangkatPesertaHari) ?>" <?= $bisaUbah ? '' : 'disabled' ?>>
+                    <?php if (isset($errors['ingat_perangkat_peserta_hari'])): ?>
+                        <p class="mt-1 text-sm text-destructive"><?= e($errors['ingat_perangkat_peserta_hari']) ?></p>
+                    <?php endif; ?>
+                </div>
+                <div>
+                    <label for="ingat_perangkat_user_hari" class="label">Pengurus / Non-peserta (hari)</label>
+                    <input id="ingat_perangkat_user_hari" name="ingat_perangkat_user_hari" type="number" min="1" max="365" class="input" required
+                           value="<?= e((string) $ingatPerangkatUserHari) ?>" <?= $bisaUbah ? '' : 'disabled' ?>>
+                    <?php if (isset($errors['ingat_perangkat_user_hari'])): ?>
+                        <p class="mt-1 text-sm text-destructive"><?= e($errors['ingat_perangkat_user_hari']) ?></p>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php if ($bisaUbah): ?>
+                <div class="flex justify-end">
+                    <button type="submit" class="btn-primary"><?= icon_svg('check', 'h-4 w-4') ?>Simpan Masa Berlaku</button>
+                </div>
+            <?php endif; ?>
+        </form>
     </section>
 </div>

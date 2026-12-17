@@ -147,6 +147,26 @@ Indeks: `(owner_type, owner_id)`.
 
 Indeks: `(ip, created_at)`, `(identifier, created_at)`. Dibersihkan berkala lewat cron.
 
+### 6a. perangkat_login
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| owner_type | ENUM('user','peserta') NOT NULL | |
+| owner_id | INT UNSIGNED NOT NULL | id di `users` atau `peserta` |
+| selector | CHAR(32) NOT NULL | UNIQUE; pengenal publik token |
+| validator_hash | CHAR(64) NOT NULL | SHA-256 dari validator mentah |
+| prev_validator_hash | CHAR(64) NULL | hash validator sebelumnya (toleransi 60 detik) |
+| rotated_at | DATETIME NULL | waktu rotasi terakhir |
+| user_agent | VARCHAR(255) NULL | ringkasan browser & OS |
+| ip_singkat | VARCHAR(45) NULL | IP ringkas (/24 IPv4 atau /48 IPv6) |
+| created_at | DATETIME NOT NULL | |
+| last_used_at | DATETIME NULL | |
+| expires_at | DATETIME NOT NULL | batas berlaku token saat ini |
+| absolute_expires_at | DATETIME NOT NULL | batas mutlak sejak dibuat (peserta/non-peserta dari `settings`) |
+| revoked_at | DATETIME NULL | waktu pencabutan |
+
+Indeks: `(owner_type, owner_id)`, `(expires_at)`, `(revoked_at)`. Dibersihkan berkala lewat cron bersama `login_attempts`.
+
 ### 7. events
 | Kolom | Tipe | Keterangan |
 |---|---|---|

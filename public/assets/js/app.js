@@ -417,11 +417,105 @@
     });
   }
 
+  function isSensitiveAction(action) {
+    if (!action) return false;
+    try {
+      var path = new URL(action, window.location.origin).pathname;
+      return /^\/tabungan\/pengajuan\/\d+\/(setujui|tolak)$/.test(path)
+        || /^\/tabungan\/\d+\/(edit|hapus)$/.test(path)
+        || /^\/kas\/\d+\/(edit|hapus)$/.test(path)
+        || /^\/shodaqoh\/\d+\/(konfirmasi|tolak)$/.test(path)
+        || /^\/akun\/\d+(\/(aktif|reset-pin|qr))?$/.test(path)
+        || /^\/peserta\/(\d+\/qr|qr-massal)$/.test(path);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function initSensitivePinConfirm() {
+    var meta = document.querySelector('meta[name="pin-reverify-required"]');
+    if (!meta || meta.getAttribute('content') !== '1' || typeof window.Swal === 'undefined') {
+      return;
+    }
+
+    document.addEventListener('submit', function (event) {
+      var form = event.target;
+      if (!form || form.tagName !== 'FORM') return;
+      if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+      if (meta.getAttribute('content') !== '1') return;
+      if (!isSensitiveAction(form.getAttribute('action'))) return;
+      if (form.dataset.pinVerified === '1') return;
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+
+      var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      var csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+      window.Swal.fire({
+        icon: 'lock',
+        title: 'Konfirmasi PIN',
+        text: 'Masukkan PIN Anda untuk melanjutkan aksi sensitif ini.',
+        input: 'password',
+        inputAttributes: {
+          maxlength: 6,
+          inputmode: 'numeric',
+          autocomplete: 'current-password',
+          placeholder: 'PIN 6 digit'
+        },
+        showCancelButton: true,
+        confirmButtonText: 'Verifikasi',
+        cancelButtonText: 'Batal',
+        reverseButtons: true,
+        showLoaderOnConfirm: true,
+        preConfirm: function (pin) {
+          if (!/^\d{6}$/.test(String(pin || ''))) {
+            window.Swal.showValidationMessage('PIN harus 6 digit angka.');
+            return false;
+          }
+          var body = new URLSearchParams();
+          body.set('pin', String(pin));
+          body.set('_token', csrf || '');
+
+          return fetch('/auth/verifikasi-pin', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+              'Accept': 'application/json'
+            },
+            body: body.toString()
+          }).then(function (res) {
+            return res.json().then(function (data) {
+              if (!res.ok || data.status !== 'success') {
+                throw new Error(data.message || 'Verifikasi PIN gagal.');
+              }
+              return data;
+            });
+          }).catch(function (err) {
+            window.Swal.showValidationMessage(err.message || 'Verifikasi PIN gagal.');
+          });
+        },
+        allowOutsideClick: function () { return !window.Swal.isLoading(); }
+      }).then(function (result) {
+        if (result.isConfirmed) {
+          meta.setAttribute('content', '0');
+          form.dataset.pinVerified = '1';
+          if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+          } else {
+            form.submit();
+          }
+        }
+      });
+    }, true);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
     initSidebar();
     initAccordion();
     initFlash();
+    initSensitivePinConfirm();
     initLogoutForms();
     initConfirmForms();
     initPwa();

@@ -178,6 +178,7 @@ function resetSession(): void
     }
 
     $_SESSION = [];
+    unset($_COOKIE[\App\Services\PerangkatLoginService::cookieName()]);
     Auth::resetCache();
 }
 
@@ -432,6 +433,7 @@ test('Migrasi: 24 tabel dan 25 migrasi tercatat sesuai skema', function (): void
         'notulensi_hadir',
         'notulensi_lampiran',
         'passkeys',
+        'perangkat_login',
         'peserta',
         'peserta_foto_request',
         'presensi',
@@ -454,7 +456,7 @@ test('Migrasi: 24 tabel dan 25 migrasi tercatat sesuai skema', function (): void
     $migrationFiles = glob(dirname(__DIR__) . '/db/migrations/*.php') ?: [];
     $applied = (int) pdo()->query('SELECT COUNT(*) FROM phinxlog')->fetchColumn();
     assertSame(count($migrationFiles), $applied, 'Jumlah migrasi terpasang harus sama dengan file migrasi');
-    assertSame(28, $applied);
+    assertSame(29, $applied);
 
     $kasCols = pdo()->query('SHOW COLUMNS FROM kas_transaksi')->fetchAll(PDO::FETCH_COLUMN);
     assertTrue(in_array('bentuk', $kasCols, true), 'kas_transaksi harus punya kolom bentuk');
@@ -3484,6 +3486,7 @@ test('Profil peserta: tombol Tampilkan QR dan gambar QR presensi tersedia setela
 require __DIR__ . '/fase6_tests.php';
 require __DIR__ . '/fase7_tests.php';
 require __DIR__ . '/tabungan_pengajuan_tests.php';
+require __DIR__ . '/perangkat_login_tests.php';
 
 // ============================================================================
 // Runner

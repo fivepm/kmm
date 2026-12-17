@@ -9,6 +9,7 @@ use App\Middleware\BaseMiddleware;
 use App\Middleware\CsrfMiddleware;
 use App\Middleware\GuestMiddleware;
 use App\Middleware\MiddlewareInterface;
+use App\Middleware\PinConfirmMiddleware;
 use App\Middleware\ReadOnlyPembinaMiddleware;
 use App\Middleware\RoleMiddleware;
 use RuntimeException;
@@ -207,6 +208,10 @@ final class Router
 
         if ($spec === 'readonly') {
             return new ReadOnlyPembinaMiddleware();
+        }
+
+        if ($spec === 'pin_confirm') {
+            return new PinConfirmMiddleware();
         }
 
         throw new RuntimeException('Middleware tidak dikenal: ' . $spec);

@@ -149,6 +149,17 @@ final class PesertaService
         Database::transaction(function () use ($id, $aktif, $lama, $principal, $request): void {
             Peserta::aturAktif($id, $aktif ? 1 : 0);
 
+            if (!$aktif) {
+                PerangkatLoginService::cabutSemua(
+                    'peserta',
+                    $id,
+                    'user',
+                    (int) $principal['id'],
+                    'Pencabutan perangkat karena penonaktifan peserta ' . $lama['nama'],
+                    $request
+                );
+            }
+
             AuditLog::catat(
                 'user',
                 (int) $principal['id'],
@@ -188,6 +199,14 @@ final class PesertaService
                 'user',
                 (int) $principal['id'],
                 'Pencabutan passkey karena regenerasi QR peserta ' . $peserta['nama'],
+                $request
+            );
+            PerangkatLoginService::cabutSemua(
+                'peserta',
+                $id,
+                'user',
+                (int) $principal['id'],
+                'Pencabutan perangkat karena regenerasi QR peserta ' . $peserta['nama'],
                 $request
             );
 
@@ -236,6 +255,14 @@ final class PesertaService
                     'user',
                     (int) $principal['id'],
                     'Pencabutan passkey karena regenerasi QR massal peserta ' . $peserta['nama'],
+                    $request
+                );
+                PerangkatLoginService::cabutSemua(
+                    'peserta',
+                    (int) $peserta['id'],
+                    'user',
+                    (int) $principal['id'],
+                    'Pencabutan perangkat karena regenerasi QR massal peserta ' . $peserta['nama'],
                     $request
                 );
 

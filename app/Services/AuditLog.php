@@ -20,6 +20,11 @@ final class AuditLog
         'raw_token',
         'credential_id',
         'public_key',
+        'selector',
+        'validator',
+        'validator_hash',
+        'prev_validator_hash',
+        'remember_token',
     ];
 
     /**

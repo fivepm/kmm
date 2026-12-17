@@ -98,6 +98,7 @@ Aplikasi web untuk mengelola organisasi KMM yang terdiri dari dua tingkat: **des
 ### 5.5 Sesi & Keamanan
 
 - Sesi PHP dengan cookie `HttpOnly`, `Secure`, `SameSite=Lax`; regenerasi session ID saat login.
+- Login "ingat perangkat" dengan cookie persisten (`HttpOnly`, `Secure`, `SameSite=Lax`, rotasi validator, deteksi pemakaian ulang token lama dengan toleransi 60 detik), masa berlaku diatur di `settings` (bawaan peserta 90 hari, non-peserta 30 hari), halaman "Perangkat Saya", pencabutan otomatis saat logout/reset PIN/regenerasi QR/nonaktif/cabut passkey, dan verifikasi PIN ulang (15 menit) untuk aksi sensitif non-peserta.
 - Proteksi CSRF pada semua form POST.
 - Semua query memakai prepared statement (PDO).
 - Output di-escape untuk mencegah XSS.

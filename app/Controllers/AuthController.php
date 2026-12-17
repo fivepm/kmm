@@ -135,6 +135,36 @@ final class AuthController extends BaseController
         return Response::redirect('/login');
     }
 
+    public function verifikasiPin(Request $request): Response
+    {
+        $principal = $this->requirePrincipal();
+        $result = (new AuthService())->verifikasiPinUlang(
+            (string) $request->input('pin', ''),
+            $principal,
+            $request
+        );
+
+        if ($result['ok']) {
+            return Response::json([
+                'status' => 'success',
+                'code' => (string) $result['code'],
+                'message' => (string) $result['message'],
+            ]);
+        }
+
+        $payload = [
+            'status' => 'error',
+            'code' => (string) $result['code'],
+            'message' => (string) $result['message'],
+        ];
+
+        if (isset($result['attempts_left'])) {
+            $payload['attempts_left'] = (int) $result['attempts_left'];
+        }
+
+        return Response::json($payload, $this->errorStatus((string) $result['code']));
+    }
+
     public function passkeyOptions(Request $request): Response
     {
         $result = (new PasskeyService())->mulaiLogin($request);
@@ -180,6 +210,7 @@ final class AuthController extends BaseController
         return match ($code) {
             'rate_limited' => 429,
             'akun_terkunci' => 423,
+            'forbidden' => 403,
             default => 422,
         };
     }

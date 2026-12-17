@@ -147,4 +147,47 @@ final class PengaturanService
             UploadGambar::hapus($lama);
         }
     }
+
+    /** @param array<string, mixed> $principal */
+    public function simpanIngatPerangkat(int $pesertaHari, int $userHari, array $principal, Request $request): void
+    {
+        $errors = [];
+        if ($pesertaHari < 1 || $pesertaHari > 365) {
+            $errors['ingat_perangkat_peserta_hari'] = 'Masa berlaku peserta harus antara 1 sampai 365 hari.';
+        }
+        if ($userHari < 1 || $userHari > 365) {
+            $errors['ingat_perangkat_user_hari'] = 'Masa berlaku non-peserta harus antara 1 sampai 365 hari.';
+        }
+        if ($errors !== []) {
+            throw new ValidasiException($errors);
+        }
+
+        $lamaPeserta = Setting::get('ingat_perangkat_peserta_hari', '90');
+        $lamaUser = Setting::get('ingat_perangkat_user_hari', '30');
+
+        Database::transaction(function () use ($pesertaHari, $userHari, $lamaPeserta, $lamaUser, $principal, $request): void {
+            Setting::simpan('ingat_perangkat_peserta_hari', (string) $pesertaHari, (int) $principal['id']);
+            Setting::simpan('ingat_perangkat_user_hari', (string) $userHari, (int) $principal['id']);
+
+            AuditLog::catat(
+                'user',
+                (int) $principal['id'],
+                'pengaturan',
+                'update',
+                'settings',
+                null,
+                [
+                    'ingat_perangkat_peserta_hari' => $lamaPeserta,
+                    'ingat_perangkat_user_hari' => $lamaUser,
+                ],
+                [
+                    'ingat_perangkat_peserta_hari' => (string) $pesertaHari,
+                    'ingat_perangkat_user_hari' => (string) $userHari,
+                ],
+                'Ubah masa berlaku ingat perangkat',
+                $request->ip(),
+                $request->userAgent()
+            );
+        });
+    }
 }

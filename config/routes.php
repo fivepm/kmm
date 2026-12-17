@@ -21,6 +21,7 @@ use App\Controllers\LogAktivitasController;
 use App\Controllers\NotulensiController;
 use App\Controllers\PasskeyController;
 use App\Controllers\PengaturanController;
+use App\Controllers\PerangkatController;
 use App\Controllers\PesertaController;
 use App\Controllers\PlaceholderController;
 use App\Controllers\PresensiController;
@@ -40,6 +41,7 @@ return static function (Router $router): void {
     $router->get('/auth/pin', [AuthController::class, 'showPin'], ['guest']);
     $router->post('/auth/passkey/options', [AuthController::class, 'passkeyOptions'], ['guest']);
     $router->post('/auth/passkey/verify', [AuthController::class, 'passkeyVerify'], ['guest']);
+    $router->post('/auth/verifikasi-pin', [AuthController::class, 'verifikasiPin'], ['auth:user']);
     $router->post('/auth/logout', [AuthController::class, 'logout'], ['auth'], ['allow_pembina_write' => true]);
 
     $router->get('/dashboard', [DashboardController::class, 'index'], ['auth:user']);
@@ -65,11 +67,11 @@ return static function (Router $router): void {
     $router->get('/peserta', [PesertaController::class, 'index'], ['auth:user', 'can:peserta,R']);
     $router->get('/peserta/tambah', [PesertaController::class, 'create'], ['auth:user', 'can:peserta,C']);
     $router->post('/peserta', [PesertaController::class, 'store'], ['auth:user', 'can:peserta,C']);
-    $router->post('/peserta/qr-massal', [PesertaController::class, 'regenerasiMassal'], ['auth:user', 'can:peserta,U']);
+    $router->post('/peserta/qr-massal', [PesertaController::class, 'regenerasiMassal'], ['auth:user', 'can:peserta,U', 'pin_confirm']);
     $router->get('/peserta/{id}', [PesertaController::class, 'show'], ['auth:user', 'can:peserta,R']);
     $router->get('/peserta/{id}/ubah', [PesertaController::class, 'edit'], ['auth:user', 'can:peserta,U']);
     $router->get('/peserta/{id}/qr', [PesertaController::class, 'qr'], ['auth:user', 'can:peserta,U']);
-    $router->post('/peserta/{id}/qr', [PesertaController::class, 'regenerasi'], ['auth:user', 'can:peserta,U']);
+    $router->post('/peserta/{id}/qr', [PesertaController::class, 'regenerasi'], ['auth:user', 'can:peserta,U', 'pin_confirm']);
     $router->post('/peserta/{id}', [PesertaController::class, 'update'], ['auth:user', 'can:peserta,U']);
     $router->post('/peserta/{id}/aktif', [PesertaController::class, 'toggle'], ['auth:user', 'can:peserta,U']);
     $router->get('/peserta/{id}/foto', [FotoController::class, 'peserta'], ['auth']);
@@ -86,15 +88,16 @@ return static function (Router $router): void {
     $router->get('/akun/tambah', [AkunController::class, 'create'], ['auth:user', 'can:akun,C']);
     $router->post('/akun', [AkunController::class, 'store'], ['auth:user', 'can:akun,C']);
     $router->get('/akun/{id}/ubah', [AkunController::class, 'edit'], ['auth:user', 'can:akun,U']);
-    $router->post('/akun/{id}', [AkunController::class, 'update'], ['auth:user', 'can:akun,U']);
-    $router->post('/akun/{id}/aktif', [AkunController::class, 'toggle'], ['auth:user', 'can:akun,U']);
-    $router->post('/akun/{id}/reset-pin', [AkunController::class, 'resetPin'], ['auth:user', 'can:akun,U']);
-    $router->post('/akun/{id}/qr', [AkunController::class, 'regenerasiQr'], ['auth:user', 'can:akun,U']);
+    $router->post('/akun/{id}', [AkunController::class, 'update'], ['auth:user', 'can:akun,U', 'pin_confirm']);
+    $router->post('/akun/{id}/aktif', [AkunController::class, 'toggle'], ['auth:user', 'can:akun,U', 'pin_confirm']);
+    $router->post('/akun/{id}/reset-pin', [AkunController::class, 'resetPin'], ['auth:user', 'can:akun,U', 'pin_confirm']);
+    $router->post('/akun/{id}/qr', [AkunController::class, 'regenerasiQr'], ['auth:user', 'can:akun,U', 'pin_confirm']);
 
     // Pengaturan situs
     $router->get('/pengaturan/situs', [PengaturanController::class, 'situs'], ['auth', 'can:pengaturan_situs,R']);
     $router->post('/pengaturan/situs/nama', [PengaturanController::class, 'simpanNama'], ['auth', 'can:pengaturan_situs,U']);
     $router->post('/pengaturan/situs/logo', [PengaturanController::class, 'simpanLogo'], ['auth', 'can:pengaturan_situs,U']);
+    $router->post('/pengaturan/situs/sesi', [PengaturanController::class, 'simpanIngatPerangkat'], ['auth', 'can:pengaturan_situs,U']);
     $router->get('/pengaturan/qris', [PengaturanController::class, 'qris'], ['auth', 'can:pengaturan_situs,R']);
     $router->post('/pengaturan/qris', [PengaturanController::class, 'simpanQris'], ['auth', 'can:pengaturan_situs,U']);
     $router->get('/logo', [PengaturanController::class, 'logo']);
@@ -164,8 +167,8 @@ return static function (Router $router): void {
     $router->get('/kas/tambah', [KasController::class, 'formTambah'], ['auth:user', 'can:kas_desa,C']);
     $router->post('/kas/tambah', [KasController::class, 'simpan'], ['auth:user', 'can:kas_desa,C']);
     $router->get('/kas/{id}/edit', [KasController::class, 'formEdit'], ['auth:user', 'can:kas_desa,U']);
-    $router->post('/kas/{id}/edit', [KasController::class, 'perbarui'], ['auth:user', 'can:kas_desa,U']);
-    $router->post('/kas/{id}/hapus', [KasController::class, 'hapus'], ['auth:user', 'can:kas_desa,D']);
+    $router->post('/kas/{id}/edit', [KasController::class, 'perbarui'], ['auth:user', 'can:kas_desa,U', 'pin_confirm']);
+    $router->post('/kas/{id}/hapus', [KasController::class, 'hapus'], ['auth:user', 'can:kas_desa,D', 'pin_confirm']);
     $router->get('/kas/{id}/bukti', [KasController::class, 'bukti'], ['auth:user', 'can:kas_desa,R']);
 
     $router->get('/tabungan', [TabunganController::class, 'index'], ['auth', 'can:tabungan,R']);
@@ -173,19 +176,19 @@ return static function (Router $router): void {
     $router->get('/tabungan/pengajuan', [TabunganController::class, 'pengajuan'], ['auth:user', 'can:tabungan_pengajuan,R']);
     $router->post('/tabungan/ajukan', [TabunganController::class, 'ajukan'], ['auth:peserta', 'can:tabungan_pengajuan,C']);
     $router->post('/tabungan/pengajuan/{id}/batal', [TabunganController::class, 'batalkanPengajuan'], ['auth:peserta', 'can:tabungan_pengajuan,U']);
-    $router->post('/tabungan/pengajuan/{id}/setujui', [TabunganController::class, 'setujuiPengajuan'], ['auth:user', 'can:tabungan_pengajuan,U']);
-    $router->post('/tabungan/pengajuan/{id}/tolak', [TabunganController::class, 'tolakPengajuan'], ['auth:user', 'can:tabungan_pengajuan,U']);
+    $router->post('/tabungan/pengajuan/{id}/setujui', [TabunganController::class, 'setujuiPengajuan'], ['auth:user', 'can:tabungan_pengajuan,U', 'pin_confirm']);
+    $router->post('/tabungan/pengajuan/{id}/tolak', [TabunganController::class, 'tolakPengajuan'], ['auth:user', 'can:tabungan_pengajuan,U', 'pin_confirm']);
     $router->get('/tabungan/pengajuan/{id}/bukti', [TabunganController::class, 'buktiPengajuan'], ['auth', 'can:tabungan_pengajuan,R']);
     $router->get('/tabungan/peserta/{pesertaId}', [TabunganController::class, 'riwayat'], ['auth', 'can:tabungan,R']);
     $router->post('/tabungan', [TabunganController::class, 'simpan'], ['auth:user', 'can:tabungan,C']);
-    $router->post('/tabungan/{id}/edit', [TabunganController::class, 'perbarui'], ['auth:user', 'can:tabungan,U']);
-    $router->post('/tabungan/{id}/hapus', [TabunganController::class, 'hapus'], ['auth:user', 'can:tabungan,D']);
+    $router->post('/tabungan/{id}/edit', [TabunganController::class, 'perbarui'], ['auth:user', 'can:tabungan,U', 'pin_confirm']);
+    $router->post('/tabungan/{id}/hapus', [TabunganController::class, 'hapus'], ['auth:user', 'can:tabungan,D', 'pin_confirm']);
 
     $router->get('/shodaqoh', [ShodaqohKasController::class, 'index'], ['auth:user', 'can:shodaqoh_kas,R']);
     $router->get('/shodaqoh/cari-peserta', [ShodaqohKasController::class, 'cariPeserta'], ['auth:user', 'can:shodaqoh_kas,C']);
     $router->post('/shodaqoh', [ShodaqohKasController::class, 'simpan'], ['auth:user', 'can:shodaqoh_kas,C']);
-    $router->post('/shodaqoh/{id}/konfirmasi', [ShodaqohKasController::class, 'konfirmasi'], ['auth:user', 'can:shodaqoh_kas,U']);
-    $router->post('/shodaqoh/{id}/tolak', [ShodaqohKasController::class, 'tolak'], ['auth:user', 'can:shodaqoh_kas,U']);
+    $router->post('/shodaqoh/{id}/konfirmasi', [ShodaqohKasController::class, 'konfirmasi'], ['auth:user', 'can:shodaqoh_kas,U', 'pin_confirm']);
+    $router->post('/shodaqoh/{id}/tolak', [ShodaqohKasController::class, 'tolak'], ['auth:user', 'can:shodaqoh_kas,U', 'pin_confirm']);
 
     $router->get('/wa/template', [WaController::class, 'template'], ['auth:user', 'can:wa,R']);
     $router->post('/wa/template/simpan', [WaController::class, 'simpanTemplate'], ['auth:user', 'can:wa,U']);
@@ -202,4 +205,8 @@ return static function (Router $router): void {
     $router->post('/passkey/register/options', [PasskeyController::class, 'registerOptions'], ['auth']);
     $router->post('/passkey/register/verify', [PasskeyController::class, 'registerVerify'], ['auth']);
     $router->post('/passkey/{id}/hapus', [PasskeyController::class, 'destroy'], ['auth']);
+
+    $router->get('/perangkat', [PerangkatController::class, 'index'], ['auth']);
+    $router->post('/perangkat/{id}/cabut', [PerangkatController::class, 'cabut'], ['auth']);
+    $router->post('/perangkat/cabut-semua', [PerangkatController::class, 'cabutSemua'], ['auth']);
 };
