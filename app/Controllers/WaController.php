@@ -33,7 +33,7 @@ final class WaController extends BaseController
         }
 
         return $this->render($request, 'wa/template', [
-            'title' => 'Template Pesan WhatsApp',
+            'pageTitle' => 'Template Pesan WhatsApp',
             'templates' => $templates,
             'defaults' => $defaults,
             'sampleFormatted' => $sampleFormatted,
@@ -73,15 +73,15 @@ final class WaController extends BaseController
     public function riwayat(Request $request): Response
     {
         $filter = [
-            'status' => trim((string) $request->query('status', '')),
-            'tanggal_dari' => trim((string) $request->query('tanggal_dari', '')),
-            'tanggal_sampai' => trim((string) $request->query('tanggal_sampai', '')),
+            'status' => trim((string) $request->queryParam('status', '')),
+            'tanggal_dari' => trim((string) $request->queryParam('tanggal_dari', '')),
+            'tanggal_sampai' => trim((string) $request->queryParam('tanggal_sampai', '')),
         ];
-        $page = max(1, (int) $request->query('page', '1'));
+        $page = max(1, (int) $request->queryParam('page', '1'));
         $hasil = WaOutbox::paginate($filter, $page, 20);
 
         return $this->render($request, 'wa/riwayat', [
-            'title' => 'Riwayat Pengiriman WhatsApp',
+            'pageTitle' => 'Riwayat Pengiriman WhatsApp',
             'filter' => $filter,
             'hasil' => $hasil,
         ]);
@@ -112,7 +112,7 @@ final class WaController extends BaseController
         }
 
         return $this->render($request, 'wa/pengaturan', [
-            'title' => 'Pengaturan Notifikasi WhatsApp',
+            'pageTitle' => 'Pengaturan Notifikasi WhatsApp',
             'waAktif' => $waAktif,
             'configError' => $configError,
             'provider' => $provider,

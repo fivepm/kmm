@@ -15,13 +15,13 @@ final class LogAktivitasController extends BaseController
         $this->requirePrincipal();
 
         $filters = [
-            'modul' => trim((string) $request->query('modul', '')),
-            'aksi' => trim((string) $request->query('aksi', '')),
-            'pelaku' => trim((string) $request->query('pelaku', '')),
-            'dari' => trim((string) $request->query('dari', '')),
-            'sampai' => trim((string) $request->query('sampai', '')),
+            'modul' => trim((string) $request->queryParam('modul', '')),
+            'aksi' => trim((string) $request->queryParam('aksi', '')),
+            'pelaku' => trim((string) $request->queryParam('pelaku', '')),
+            'dari' => trim((string) $request->queryParam('dari', '')),
+            'sampai' => trim((string) $request->queryParam('sampai', '')),
         ];
-        $page = max(1, (int) $request->query('page', 1));
+        $page = max(1, (int) $request->queryParam('page', 1));
 
         $daftar = AuditLogModel::paginate($filters, $page, 25);
         $modulList = AuditLogModel::daftarModul();
