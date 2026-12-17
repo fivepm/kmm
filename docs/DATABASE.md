@@ -42,7 +42,7 @@ Seeder membuat satu baris dari `.env` (`DESA_NAMA`).
 | role | ENUM('pembina_desa','pembina_kelompok','ketua_desa','sekretaris_desa','bendahara_desa','divisi_administrasi','divisi_presensi','ketua_kelompok') NOT NULL | |
 | desa_id | INT UNSIGNED FK desa.id | |
 | kelompok_id | INT UNSIGNED NULL FK kelompok.id | NULL = tingkat desa. Wajib terisi untuk `pembina_kelompok` dan `ketua_kelompok`, wajib NULL untuk role lain (validasi di aplikasi) |
-| pin_hash | VARCHAR(255) NULL | `password_hash()`; NULL = PIN belum dibuat sendiri oleh pengguna (dibuat saat login pertama, dikosongkan lagi saat ketua desa mereset PIN) |
+| pin_hash | VARCHAR(255) NOT NULL | `password_hash()` |
 | qr_token_hash | CHAR(64) NOT NULL | UNIQUE |
 | qr_version | INT UNSIGNED DEFAULT 1 | naik setiap regenerasi QR |
 | aktif | TINYINT(1) DEFAULT 1 | |
@@ -312,6 +312,33 @@ Saldo dihitung dari transaksi yang belum dihapus (`SUM` masuk dikurangi keluar),
 
 Indeks `(peserta_id, tanggal)`. Penarikan tidak boleh melebihi saldo; cek saldo dengan `SELECT ... FOR UPDATE` di dalam transaksi.
 
+### 15a. tabungan_pengajuan (pengajuan setoran/penarikan oleh peserta)
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| id | INT UNSIGNED PK | |
+| peserta_id | INT UNSIGNED FK peserta.id | |
+| jenis | ENUM('setor','tarik') NOT NULL | |
+| nominal | BIGINT UNSIGNED NOT NULL | > 0 |
+| metode | ENUM('tunai','qris') NULL | hanya untuk `setor` |
+| catatan | VARCHAR(255) NULL | catatan peserta |
+| status | ENUM('menunggu','disetujui','ditolak','dibatalkan') DEFAULT 'menunggu' | |
+| diproses_oleh | INT UNSIGNED NULL FK users.id | hanya `bendahara_desa` |
+| diproses_at | DATETIME NULL | |
+| alasan_penolakan | VARCHAR(255) NULL | wajib bila `ditolak` |
+| tabungan_transaksi_id | BIGINT UNSIGNED NULL UNIQUE FK tabungan_transaksi.id | terisi saat disetujui |
+| created_at, updated_at | DATETIME | |
+
+Indeks `(peserta_id, status)`, `(status, jenis, created_at)`.
+
+Aturan:
+
+- Maksimal satu pengajuan `menunggu` per `peserta_id` dan `jenis` (cek di aplikasi, dalam transaksi dengan penguncian baris peserta).
+- Penarikan: `nominal` tidak boleh melebihi saldo tersedia = saldo tabungan (transaksi belum dihapus) dikurangi jumlah pengajuan `tarik` lain yang masih `menunggu`. Pemeriksaan diulang saat disetujui.
+- Persetujuan dalam satu transaksi database: kunci baris pengajuan dan peserta (`SELECT ... FOR UPDATE`), pastikan status masih `menunggu` (idempoten untuk klik ganda atau dua proses bersamaan), buat satu `tabungan_transaksi` (`setor` atau `tarik`) dengan `created_by` = bendahara, isi `tabungan_transaksi_id`, ubah status, dan tulis `audit_logs`.
+- Penolakan wajib `alasan_penolakan`. Peserta dapat mengubah status menjadi `dibatalkan` hanya untuk pengajuan miliknya yang masih `menunggu`.
+- Saldo tidak berubah selama pengajuan `menunggu`. Tabungan peserta terpisah dari `kas_transaksi`.
+- Semua tindakan (ajukan, batal, setujui, tolak) tercatat di `audit_logs`.
+
 ### 16. notulensi
 | Kolom | Tipe | Keterangan |
 |---|---|---|
@@ -482,3 +509,4 @@ Aturan seeder: idempoten (cek role `ketua_desa` sudah ada), hash PIN dengan `pas
 11. Usia dan kategori usia selalu dihitung dari `tanggal_lahir` dan `kategori_usia` yang aktif; jangan disimpan di tabel `peserta`. Perubahan kategori/jenjang oleh ketua KMM desa tercatat di `audit_logs`.
 12. Pengiriman WhatsApp hanya lewat `wa_outbox` (tidak ada pemanggilan API gateway langsung dari controller). Pesan tidak boleh memuat PIN atau token QR.
 13. Isi pesan dibuat dari `wa_template` saat pesan diantre dan disalin ke `wa_outbox.pesan`; mengubah template hanya memengaruhi pesan baru. Hanya placeholder yang terdaftar untuk jenisnya yang boleh dipakai; simpan template yang memuat placeholder lain ditolak.
+14. Pengajuan tabungan hanya menjadi transaksi saat disetujui bendahara, secara atomik dan idempoten; saldo tersedia untuk penarikan memperhitungkan pengajuan penarikan yang masih menunggu (lihat tabel 15a).

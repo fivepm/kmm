@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Config;
+use App\Models\TabunganPengajuan;
 use App\Services\Access;
 use App\Services\Menu;
 
@@ -13,6 +14,9 @@ use App\Services\Menu;
 $role = (string) ($principal['role'] ?? '');
 $visibleMenu = Menu::forRole($role);
 $modules = Config::get('modules', []);
+$tabunganMenungguBadge = ($role === 'bendahara_desa' || $role === 'ketua_desa')
+    ? TabunganPengajuan::countMenunggu((int) ($principal['desa_id'] ?? 1))
+    : 0;
 
 $isActive = static function (string $route) use ($currentPath): bool {
     return $currentPath === $route;
@@ -105,7 +109,12 @@ $desaLabel = $principal['desa_nama'] ?? null;
                                     <?php if (!empty($childModule['icon'])): ?>
                                         <?= icon_svg((string) $childModule['icon'], 'h-4 w-4 shrink-0') ?>
                                     <?php endif; ?>
-                                    <span><?= e((string) $child['label']) ?></span>
+                                    <span class="flex-1"><?= e((string) $child['label']) ?></span>
+                                    <?php if ((string) $child['route'] === '/tabungan' && $tabunganMenungguBadge > 0): ?>
+                                        <span class="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300" title="<?= $tabunganMenungguBadge ?> pengajuan tabungan menunggu">
+                                            <?= $tabunganMenungguBadge ?>
+                                        </span>
+                                    <?php endif; ?>
                                 </a>
                             <?php endif; ?>
                         <?php endforeach; ?>

@@ -170,6 +170,12 @@ return static function (Router $router): void {
 
     $router->get('/tabungan', [TabunganController::class, 'index'], ['auth', 'can:tabungan,R']);
     $router->get('/tabungan/cari-peserta', [TabunganController::class, 'cariPeserta'], ['auth:user', 'can:tabungan,R']);
+    $router->get('/tabungan/pengajuan', [TabunganController::class, 'pengajuan'], ['auth:user', 'can:tabungan_pengajuan,R']);
+    $router->post('/tabungan/ajukan', [TabunganController::class, 'ajukan'], ['auth:peserta', 'can:tabungan_pengajuan,C']);
+    $router->post('/tabungan/pengajuan/{id}/batal', [TabunganController::class, 'batalkanPengajuan'], ['auth:peserta', 'can:tabungan_pengajuan,U']);
+    $router->post('/tabungan/pengajuan/{id}/setujui', [TabunganController::class, 'setujuiPengajuan'], ['auth:user', 'can:tabungan_pengajuan,U']);
+    $router->post('/tabungan/pengajuan/{id}/tolak', [TabunganController::class, 'tolakPengajuan'], ['auth:user', 'can:tabungan_pengajuan,U']);
+    $router->get('/tabungan/pengajuan/{id}/bukti', [TabunganController::class, 'buktiPengajuan'], ['auth', 'can:tabungan_pengajuan,R']);
     $router->get('/tabungan/peserta/{pesertaId}', [TabunganController::class, 'riwayat'], ['auth', 'can:tabungan,R']);
     $router->post('/tabungan', [TabunganController::class, 'simpan'], ['auth:user', 'can:tabungan,C']);
     $router->post('/tabungan/{id}/edit', [TabunganController::class, 'perbarui'], ['auth:user', 'can:tabungan,U']);

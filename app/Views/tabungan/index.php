@@ -7,12 +7,26 @@ declare(strict_types=1);
  * @var string $q
  * @var bool $canWrite
  * @var list<array<string, mixed>> $pesertaList
+ * @var bool $canReadPengajuan
+ * @var int $pengajuanMenungguCount
  */
 ?>
 <div class="space-y-6">
-    <div>
-        <h2 class="font-heading text-xl font-bold text-foreground">Tabungan Peserta</h2>
-        <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Setoran dan penarikan manual tabungan peserta. Saldo dijamin tidak pernah negatif.</p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="font-heading text-xl font-bold text-foreground">Tabungan Peserta</h2>
+            <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Setoran dan penarikan manual tabungan peserta. Saldo dijamin tidak pernah negatif.</p>
+        </div>
+        <?php if (!empty($canReadPengajuan)): ?>
+            <a href="/tabungan/pengajuan" class="btn-secondary">
+                Pengajuan Peserta
+                <?php if (!empty($pengajuanMenungguCount)): ?>
+                    <span class="ml-1.5 inline-flex items-center rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                        <?= (int) $pengajuanMenungguCount ?>
+                    </span>
+                <?php endif; ?>
+            </a>
+        <?php endif; ?>
     </div>
 
     <div class="card border-primary/30 bg-primary-soft/50 p-5">

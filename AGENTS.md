@@ -58,6 +58,7 @@ Kode: C=tambah, R=lihat, U=ubah, D=hapus. "own" = hanya kelompoknya/datanya send
 | Shodaqoh kas | - | - | R | - | C, R, U (input langsung dan konfirmasi) | - | - | - | C, R (diri sendiri) |
 | Kas desa (masuk/keluar, bentuk cash atau saldo) | - | - | R | - | CRUD | - | - | - | - |
 | Tabungan | - | - | R | - | CRUD (setor/tarik manual per peserta) | - | - | - | R (diri sendiri) |
+| Pengajuan tabungan (setor/tarik) | - | - | R | - | R, U (setujui/tolak) | - | - | - | C, R, U batal (diri sendiri) |
 | Notifikasi WhatsApp (pengaturan dan riwayat) | - | - | CRUD | - | - | - | - | - | - |
 | Log aktivitas | - | - | R | - | - | - | - | - | - |
 | Notulensi | - | - | R | CRUD | - | - | - | - | - |
@@ -68,6 +69,7 @@ Catatan implementasi:
 - Divisi presensi tidak punya menu daftar peserta atau kelompok. Pemindaian QR hanya mengembalikan nama, kelompok, dan foto peserta (data minimal) untuk konfirmasi petugas.
 - Bendahara tidak punya menu daftar peserta atau kelompok. Di menu tabungan, bendahara memilih peserta lewat pencarian khusus yang hanya mengembalikan id, nama, dan kelompok; endpoint ini milik modul tabungan, bukan modul peserta.
 - Sekretaris tidak punya akses data kelompok atau peserta.
+- Peserta mengajukan setoran atau penarikan tabungan lewat `tabungan_pengajuan` (lihat tabel 15a di `docs/DATABASE.md`). Pengajuan baru menjadi transaksi tabungan hanya saat bendahara menyetujui, secara atomik dan idempoten (kunci baris, status harus `menunggu`). Saldo tersedia untuk penarikan dikurangi pengajuan tarik yang menunggu. Peserta hanya boleh melihat dan membatalkan pengajuan miliknya (uji IDOR). Menu Tabungan bendahara menampilkan jumlah pengajuan menunggu.
 - Setoran dan penarikan tabungan manual dicatat sebagai transaksi; bendahara dapat mengubah atau menghapusnya (soft delete) dan setiap perubahan tercatat di log aktivitas. Saldo tidak boleh negatif setelah perubahan apa pun.
 - Shodaqoh kas yang diinput bendahara langsung berstatus `dikonfirmasi` dan membuat transaksi kas dalam satu transaksi database; shodaqoh yang diajukan peserta menunggu konfirmasi bendahara. Shodaqoh kas tunai masuk kas sebagai `cash`, shodaqoh QRIS sebagai `saldo`.
 
@@ -90,7 +92,9 @@ Field: kelompok, nama, tempat lahir, tanggal lahir, jenis kelamin (L/P), domisil
 
 ## Notifikasi WhatsApp
 
-- Notifikasi WhatsApp **sudah aktif** (Fase 7) dengan dua adapter: `log` (bawaan pengembangan) dan `syncraft` (produksi, `https://api.getsyncraft.com/v1`). Kirim lewat gateway WhatsApp pihak ketiga memakai HTTP API (cURL) melalui interface `WaGateway`; pilih adapter dari `WA_PROVIDER`. Kredensial hanya dari `.env` (`WA_API_URL`, `WA_API_TOKEN`), jangan disimpan di database atau ditulis ke log.
+> Status: dikerjakan di Fase 7 (setelah penyedia WhatsApp ditentukan pemilik proyek). Jangan membuat tabel, kerangka, atau pemicu WhatsApp sebelum diminta secara eksplisit.
+
+- Kirim lewat gateway WhatsApp pihak ketiga memakai HTTP API (cURL). Buat interface `WaGateway` dengan satu adapter per penyedia; pilih adapter dari `WA_PROVIDER`. Kredensial hanya dari `.env` (`WA_API_URL`, `WA_API_TOKEN`), jangan disimpan di database atau ditulis ke log.
 - Controller dan service TIDAK memanggil API gateway langsung. Mereka memasukkan pesan ke `wa_outbox` (dalam transaksi database yang sama dengan aksi pemicu) lewat satu helper `WaQueue::tambah()`.
 - Pengiriman dilakukan skrip cron `bin/wa-kirim.php` (jalan tiap menit): ambil batch kecil (mis. 20 pesan, batas waktu eksekusi di bawah 50 detik), tandai `diproses` secara atomik agar tidak terkirim ganda bila cron tumpang tindih, beri jeda acak 2-5 detik antar pesan, ulangi maksimal 3 kali dengan jeda bertahap, lalu set `terkirim` atau `gagal` beserta galatnya.
 - Hormati `wa_aktif` di `settings` dan `wa_template.aktif` per jenis; bila nonaktif, pesan tidak dimasukkan ke antrean.
