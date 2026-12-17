@@ -590,8 +590,11 @@ test('Fase 6: Header keamanan, CSP, PWA manifest/sw, dan cleanup login_attempts'
         assertContains("frame-ancestors 'none'", $headers['Content-Security-Policy'] ?? '');
         assertContains('manifest.webmanifest', $res->body());
 
-        // Cek file PWA tersedia di public/
-        assertTrue(is_file(dirname(__DIR__) . '/public/manifest.webmanifest'));
+        // Cek file & endpoint PWA tersedia
+        $manifestRes = app()->handle(Request::create('GET', '/manifest.webmanifest'));
+        assertSame(200, $manifestRes->status());
+        $manifestJson = json_decode($manifestRes->body(), true);
+        assertTrue(is_array($manifestJson) && isset($manifestJson['icons']), 'Manifest PWA harus valid');
         assertTrue(is_file(dirname(__DIR__) . '/public/sw.js'));
         assertTrue(is_file(dirname(__DIR__) . '/public/assets/icons/icon-192.png'));
         assertTrue(is_file(dirname(__DIR__) . '/public/assets/icons/icon-512.png'));

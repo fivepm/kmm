@@ -9,6 +9,9 @@ declare(strict_types=1);
 $pageTitle = $pageTitle ?? 'Masuk';
 $appName = (string) ($settings['nama_web'] ?? 'KMM');
 $initial = mb_strtoupper(mb_substr($appName, 0, 1));
+$iconHref = !empty($settings['logo_path'])
+    ? '/logo?v=' . substr(sha1((string) $settings['logo_path']), 0, 8)
+    : asset('icons/icon-192.png');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -18,7 +21,8 @@ $initial = mb_strtoupper(mb_substr($appName, 0, 1));
     <meta name="csrf-token" content="<?= e($csrfToken ?? '') ?>">
     <meta name="theme-color" content="#7C3AED">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
+    <link rel="icon" type="image/png" href="<?= e($iconHref) ?>">
+    <link rel="apple-touch-icon" href="<?= e($iconHref) ?>">
     <title><?= e($pageTitle) ?> — <?= e($appName) ?></title>
     <script>
         (function () {

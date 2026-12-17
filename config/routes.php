@@ -97,6 +97,7 @@ return static function (Router $router): void {
     $router->get('/pengaturan/qris', [PengaturanController::class, 'qris'], ['auth', 'can:pengaturan_situs,R']);
     $router->post('/pengaturan/qris', [PengaturanController::class, 'simpanQris'], ['auth', 'can:pengaturan_situs,U']);
     $router->get('/logo', [PengaturanController::class, 'logo']);
+    $router->get('/manifest.webmanifest', [PengaturanController::class, 'manifest']);
     $router->get('/qris/gambar', [FotoController::class, 'qris'], ['auth', 'can:pengaturan_situs,R']);
 
     // Fase 3: Pengajian Rutin, Presensi, Perizinan, dan tampilan peserta
