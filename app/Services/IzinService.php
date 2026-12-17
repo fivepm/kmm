@@ -140,6 +140,17 @@ final class IzinService
                 $request->ip(),
                 $request->userAgent()
             );
+
+            WaQueue::antreUntukPeserta(
+                'izin.disetujui',
+                $pesertaId,
+                [
+                    'nama_event' => (string) $izin['event_judul'],
+                    'tanggal_event' => (string) ($izin['event_mulai_at'] ?? ''),
+                ],
+                'izin',
+                $izinId
+            );
         });
     }
 
@@ -188,6 +199,18 @@ final class IzinService
                 'Tolak izin ' . (string) $izin['peserta_nama'] . ' untuk ' . (string) $izin['event_judul'],
                 $request->ip(),
                 $request->userAgent()
+            );
+
+            WaQueue::antreUntukPeserta(
+                'izin.ditolak',
+                (int) $izin['peserta_id'],
+                [
+                    'nama_event' => (string) $izin['event_judul'],
+                    'tanggal_event' => (string) ($izin['event_mulai_at'] ?? ''),
+                    'alasan_penolakan' => $alasanPenolakan,
+                ],
+                'izin',
+                $izinId
             );
         });
     }

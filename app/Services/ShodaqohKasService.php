@@ -147,6 +147,18 @@ final class ShodaqohKasService
                 $request->userAgent()
             );
 
+            WaQueue::antreUntukPeserta(
+                'shodaqoh.dikonfirmasi',
+                $pesertaId,
+                [
+                    'nominal' => $data['nominal'],
+                    'metode' => $data['metode'],
+                    'tujuan_shodaqoh' => 'kas',
+                ],
+                'shodaqoh_kas',
+                $shodaqohId
+            );
+
             return $shodaqohId;
         });
     }
@@ -244,6 +256,20 @@ final class ShodaqohKasService
                 $request->ip(),
                 $request->userAgent()
             );
+
+            if ($aksi === 'dikonfirmasi') {
+                WaQueue::antreUntukPeserta(
+                    'shodaqoh.dikonfirmasi',
+                    (int) $row['peserta_id'],
+                    [
+                        'nominal' => (int) $row['nominal'],
+                        'metode' => (string) $row['metode'],
+                        'tujuan_shodaqoh' => 'kas',
+                    ],
+                    'shodaqoh_kas',
+                    $id
+                );
+            }
 
             return $aksi;
         });

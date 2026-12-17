@@ -14,6 +14,7 @@ use App\Services\Wa\SyncraftGateway;
 use App\Services\Wa\WaGatewayFactory;
 use App\Services\Wa\WaSendResult;
 use App\Services\WaKirimService;
+use App\Services\WaPengingatService;
 use App\Services\WaQueue;
 use App\Services\WaTemplateService;
 
@@ -483,6 +484,112 @@ $tests[] = [
             assertSame($countBefore, $countAfter);
             assertSame('antri', WaOutbox::findById($failedId)['status']);
             assertSame(0, (int) WaOutbox::findById($failedId)['percobaan']);
+        });
+    },
+];
+
+$tests[] = [
+    'name' => 'Fase 7.5: Pemicu izin, shodaqoh, presensi.alpa (nonaktif bawaan & aktif ke ayah/ibu), dan pengingat harian idempoten',
+    'fn' => static function (): void {
+        withTransaction(static function (): void {
+            $pdo = Database::pdo();
+            $desaId = seededDesaId();
+            $ketuaId = seededKetuaId();
+            $kelompokId = createKelompokFixture('Kelompok Pemicu WA');
+            $bendahara = createUserFixture('bendahara_desa', null);
+
+            (new WaTemplateService())->ensureDefaults();
+            Setting::simpan('wa_aktif', '1', $ketuaId);
+
+            // Buat 2 peserta dengan no WA peserta + ayah + ibu
+            $now = date('Y-m-d H:i:s');
+            $insertPeserta = static function (string $nama, string $noWa, ?string $noAyah, ?string $noIbu) use ($pdo, $kelompokId, $ketuaId, $now): int {
+                $hash = hash('sha256', uniqueToken('qr'));
+                $pdo->prepare(
+                    "INSERT INTO peserta (kelompok_id, nama, tempat_lahir, tanggal_lahir, jenis_kelamin, domisili, no_wa, nama_ayah, no_wa_ayah, nama_ibu, no_wa_ibu, foto_path, qr_token_hash, qr_version, aktif, created_by, created_at)
+                     VALUES (?, ?, 'Solo', '2005-01-01', 'L', 'Desa', ?, 'Ayah', ?, 'Ibu', ?, 'peserta/dummy.jpg', ?, 1, 1, ?, ?)"
+                )->execute([$kelompokId, $nama, $noWa, $noAyah, $noIbu, $hash, $ketuaId, $now]);
+                return (int) $pdo->lastInsertId();
+            };
+
+            $p1 = $insertPeserta('Peserta Satu', '628121111111', '628122222222', '628123333333');
+            $p2 = $insertPeserta('Peserta Dua', '628124444444', '628125555555', null);
+
+            // 1. Pemicu shodaqoh kas langsung bendahara -> antre 1 pesan shodaqoh.dikonfirmasi
+            $req = new Request('POST', '/shodaqoh');
+            $shodaqohId = (new \App\Services\ShodaqohKasService())->inputLangsungBendahara([
+                'peserta_id' => $p1,
+                'nominal' => '50000',
+                'metode' => 'tunai',
+            ], $bendahara, $req);
+
+            $stmtSh = $pdo->prepare("SELECT * FROM wa_outbox WHERE jenis = 'shodaqoh.dikonfirmasi' AND entitas = 'shodaqoh_kas' AND entitas_id = ?");
+            $stmtSh->execute([$shodaqohId]);
+            $rowsSh = $stmtSh->fetchAll();
+            assertSame(1, count($rowsSh));
+            assertTrue(str_contains((string) $rowsSh[0]['pesan'], 'Rp 50.000'));
+            assertTrue(str_contains((string) $rowsSh[0]['pesan'], 'Kas KMM Desa'));
+
+            // 2. Event besar + sesi selesai untuk uji presensi.alpa & pengingat
+            $besok = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->modify('+1 day');
+            $besokMulai = $besok->format('Y-m-d 19:00:00');
+            $besokDeadline = $besok->format('Y-m-d 17:00:00');
+            $kemarinMulai = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->modify('-2 hours')->format('Y-m-d H:i:s');
+            $kemarinSelesai = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->modify('-1 hour')->format('Y-m-d H:i:s');
+
+            $pdo->prepare(
+                "INSERT INTO events (desa_id, jenis, judul, mulai_at, selesai_at, lokasi, target, status, deadline_form, nominal_shodaqoh_min, created_by, created_at)
+                 VALUES (?, 'besar', 'Event Besok', ?, ?, 'Masjid', 'kelompok_tertentu', 'terbuka', ?, 10000, ?, ?)"
+            )->execute([$desaId, $besokMulai, $besok->format('Y-m-d 21:00:00'), $besokDeadline, $ketuaId, $now]);
+            $eventBesokId = (int) $pdo->lastInsertId();
+            $pdo->prepare('INSERT INTO event_kelompok (event_id, kelompok_id) VALUES (?, ?)')->execute([$eventBesokId, $kelompokId]);
+
+            // Peserta p1 sudah mengisi form -> tidak boleh dapat form.pengingat_deadline
+            $pdo->prepare(
+                "INSERT INTO event_responses (event_id, peserta_id, kehadiran, jawaban_tambahan, status_konfirmasi, created_at)
+                 VALUES (?, ?, 'hadir', '{}', 'belum', ?)"
+            )->execute([$eventBesokId, $p1, $now]);
+
+            $pengingatSvc = new WaPengingatService();
+            $hasil1 = $pengingatSvc->prosesHarian();
+            assertSame(2, $hasil1['event_antre']); // p1 dan p2
+            assertSame(1, $hasil1['form_antre']);  // hanya p2 yang belum mengisi form
+
+            // Jalankan ulang -> harus 0 (tidak duplikat)
+            $hasil2 = $pengingatSvc->prosesHarian();
+            assertSame(0, $hasil2['event_antre']);
+            assertSame(0, $hasil2['form_antre']);
+
+            // 3. Presensi alpa: nonaktif bawaan -> 0 pesan; saat diaktifkan -> kirim ke ayah & ibu (p1: 2, p2: 1 = 3)
+            $pdo->prepare(
+                "INSERT INTO events (desa_id, jenis, judul, mulai_at, selesai_at, lokasi, target, status, created_by, created_at)
+                 VALUES (?, 'rutin', 'Event Lampau 1', ?, ?, 'Masjid', 'kelompok_tertentu', 'terbuka', ?, ?)"
+            )->execute([$desaId, $kemarinMulai, $kemarinSelesai, $ketuaId, $now]);
+            $ev1 = (int) $pdo->lastInsertId();
+            $pdo->prepare('INSERT INTO event_kelompok (event_id, kelompok_id) VALUES (?, ?)')->execute([$ev1, $kelompokId]);
+            $pdo->prepare("INSERT INTO event_sesi (event_id, urutan, nama, mulai_at, selesai_at, created_at) VALUES (?, 1, 'Sesi 1', ?, ?, ?)")
+                ->execute([$ev1, $kemarinMulai, $kemarinSelesai, $now]);
+            $sesi1 = (int) $pdo->lastInsertId();
+
+            (new \App\Services\PresensiTutupService())->prosesSesi($sesi1);
+            $cntAlpaOff = (int) $pdo->query("SELECT COUNT(*) FROM wa_outbox WHERE jenis = 'presensi.alpa'")->fetchColumn();
+            assertSame(0, $cntAlpaOff, 'presensi.alpa nonaktif bawaan tidak boleh mengirim pesan.');
+
+            // Aktifkan presensi.alpa dan proses sesi lampau baru
+            $pdo->exec("UPDATE wa_template SET aktif = 1 WHERE jenis = 'presensi.alpa'");
+            $pdo->prepare(
+                "INSERT INTO events (desa_id, jenis, judul, mulai_at, selesai_at, lokasi, target, status, created_by, created_at)
+                 VALUES (?, 'rutin', 'Event Lampau 2', ?, ?, 'Masjid', 'kelompok_tertentu', 'terbuka', ?, ?)"
+            )->execute([$desaId, $kemarinMulai, $kemarinSelesai, $ketuaId, $now]);
+            $ev2 = (int) $pdo->lastInsertId();
+            $pdo->prepare('INSERT INTO event_kelompok (event_id, kelompok_id) VALUES (?, ?)')->execute([$ev2, $kelompokId]);
+            $pdo->prepare("INSERT INTO event_sesi (event_id, urutan, nama, mulai_at, selesai_at, created_at) VALUES (?, 1, 'Sesi 1', ?, ?, ?)")
+                ->execute([$ev2, $kemarinMulai, $kemarinSelesai, $now]);
+            $sesi2 = (int) $pdo->lastInsertId();
+
+            (new \App\Services\PresensiTutupService())->prosesSesi($sesi2);
+            $cntAlpaOn = (int) $pdo->query("SELECT COUNT(*) FROM wa_outbox WHERE jenis = 'presensi.alpa' AND entitas_id = {$sesi2}")->fetchColumn();
+            assertSame(3, $cntAlpaOn); // p1 (ayah + ibu) + p2 (ayah saja)
         });
     },
 ];

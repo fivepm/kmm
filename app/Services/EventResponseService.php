@@ -289,8 +289,11 @@ final class EventResponseService
         }
 
         $nowStr = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:s');
+        $eventStmt = Database::pdo()->prepare('SELECT judul FROM events WHERE id = ? LIMIT 1');
+        $eventStmt->execute([$eventId]);
+        $eventJudul = (string) ($eventStmt->fetchColumn() ?: 'Event Besar');
 
-        Database::transaction(function () use ($responseId, $resp, $statusBaru, $principal, $nowStr, $request): void {
+        Database::transaction(function () use ($responseId, $resp, $statusBaru, $principal, $nowStr, $request, $eventJudul): void {
             EventResponse::ubahKonfirmasi($responseId, $statusBaru, (int) $principal['id'], $nowStr);
 
             AuditLog::catat(
@@ -310,6 +313,20 @@ final class EventResponseService
                 $request->ip(),
                 $request->userAgent()
             );
+
+            if ($statusBaru === 'dikonfirmasi') {
+                WaQueue::antreUntukPeserta(
+                    'shodaqoh.dikonfirmasi',
+                    (int) $resp['peserta_id'],
+                    [
+                        'nominal' => (int) $resp['nominal_shodaqoh'],
+                        'metode' => (string) $resp['metode_shodaqoh'],
+                        'tujuan_shodaqoh' => $eventJudul,
+                    ],
+                    'event_responses',
+                    $responseId
+                );
+            }
         });
     }
 

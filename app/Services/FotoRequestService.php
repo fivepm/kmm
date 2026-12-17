@@ -98,6 +98,14 @@ final class FotoRequestService
                     $request->ip(),
                     $request->userAgent()
                 );
+
+                WaQueue::antreUntukPeserta(
+                    'foto.disetujui',
+                    $pesertaId,
+                    [],
+                    'peserta_foto_request',
+                    $id
+                );
             });
         } catch (Throwable $exception) {
             if (is_string($baru) && $baru !== '') {
@@ -147,6 +155,14 @@ final class FotoRequestService
                 'Tolak pergantian foto peserta ' . $permohonan['peserta_nama'],
                 $request->ip(),
                 $request->userAgent()
+            );
+
+            WaQueue::antreUntukPeserta(
+                'foto.ditolak',
+                (int) $permohonan['peserta_id'],
+                ['alasan_penolakan' => $alasan],
+                'peserta_foto_request',
+                $id
             );
         });
 

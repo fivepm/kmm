@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Core\Database;
 use App\Models\Setting;
 use App\Models\WaOutbox;
+use App\Models\WaTemplate;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -66,6 +67,77 @@ final class WaQueue
             'created_at' => $nowStr,
             'updated_at' => $nowStr,
         ]);
+    }
+
+    /**
+     * Merender template sesuai jenis lalu memasukkan ke antrean untuk seluruh
+     * tipe penerima yang dikonfigurasi pada wa_template (peserta, ayah, ibu).
+     * Mengembalikan jumlah baris wa_outbox yang berhasil dibuat.
+     *
+     * @param array<string, mixed> $data
+     */
+    public static function antreUntukPeserta(
+        string $jenis,
+        int $pesertaId,
+        array $data,
+        string $entitas,
+        int $entitasId
+    ): int {
+        if (Setting::get('wa_aktif', '0') !== '1') {
+            return 0;
+        }
+
+        $tpl = WaTemplate::findByJenis($jenis);
+        if ($tpl === null || (int) $tpl['aktif'] !== 1) {
+            return 0;
+        }
+
+        $stmt = Database::pdo()->prepare(
+            'SELECT id, nama, no_wa, nama_ayah, no_wa_ayah, nama_ibu, no_wa_ibu
+             FROM peserta
+             WHERE id = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$pesertaId]);
+        $peserta = $stmt->fetch();
+        if ($peserta === false) {
+            return 0;
+        }
+
+        $renderData = array_merge([
+            'nama_peserta' => (string) $peserta['nama'],
+            'nama_ayah' => (string) ($peserta['nama_ayah'] ?? ''),
+            'nama_ibu' => (string) ($peserta['nama_ibu'] ?? ''),
+        ], $data);
+
+        $pesan = WaTemplate::render($jenis, $renderData, (string) $tpl['isi']);
+        $penerimaList = array_filter(explode(',', (string) $tpl['penerima']));
+
+        $jumlah = 0;
+        foreach ($penerimaList as $tipe) {
+            $nomor = match ($tipe) {
+                'peserta' => $peserta['no_wa'] ?? null,
+                'ayah' => $peserta['no_wa_ayah'] ?? null,
+                'ibu' => $peserta['no_wa_ibu'] ?? null,
+                default => null,
+            };
+
+            $id = self::tambah(
+                $jenis,
+                $tipe,
+                $pesertaId,
+                $nomor !== null ? (string) $nomor : null,
+                $pesan,
+                $entitas,
+                $entitasId
+            );
+
+            if ($id !== null) {
+                $jumlah++;
+            }
+        }
+
+        return $jumlah;
     }
 
     private static function isTemplateAktif(string $jenis): bool

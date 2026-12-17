@@ -106,6 +106,7 @@ final class Izin
                     e.judul AS event_judul,
                     e.jenis AS event_jenis,
                     e.status AS event_status,
+                    e.mulai_at AS event_mulai_at,
                     e.selesai_at AS event_selesai_at,
                     p.nama AS peserta_nama,
                     p.kelompok_id

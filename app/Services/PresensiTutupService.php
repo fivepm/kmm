@@ -54,7 +54,7 @@ final class PresensiTutupService
             $pdo = Database::pdo();
 
             $lockStmt = $pdo->prepare(
-                "SELECT s.id, s.event_id, s.nama, s.selesai_at, s.alpa_diproses_at,
+                "SELECT s.id, s.event_id, s.nama, s.mulai_at, s.selesai_at, s.alpa_diproses_at,
                         e.target AS event_target, e.status AS event_status, e.judul AS event_judul
                  FROM event_sesi s
                  INNER JOIN events e ON e.id = s.event_id
@@ -130,6 +130,19 @@ final class PresensiTutupService
                 ],
                 'Alpa otomatis sesi ' . (string) $sesi['nama'] . ' (' . (string) $sesi['event_judul'] . '): ' . $alpaCount . ' peserta'
             );
+
+            foreach ($pesertaIds as $pid) {
+                WaQueue::antreUntukPeserta(
+                    'presensi.alpa',
+                    $pid,
+                    [
+                        'nama_event' => (string) $sesi['event_judul'],
+                        'tanggal_event' => (string) ($sesi['mulai_at'] ?? $sesi['selesai_at']),
+                    ],
+                    'event_sesi',
+                    $sesiId
+                );
+            }
 
             return $alpaCount;
         });
