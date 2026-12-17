@@ -3,14 +3,18 @@
 declare(strict_types=1);
 
 use App\Core\Database;
+use App\Core\Request;
 use App\Models\Setting;
 use App\Models\WaOutbox;
+use App\Models\WaTemplate;
+use App\Services\ValidasiException;
 use App\Services\Wa\LogWaGateway;
 use App\Services\Wa\SyncraftGateway;
 use App\Services\Wa\WaGatewayFactory;
 use App\Services\Wa\WaSendResult;
 use App\Services\WaKirimService;
 use App\Services\WaQueue;
+use App\Services\WaTemplateService;
 
 $tests[] = [
     'name' => 'Fase 7.1: WaGatewayFactory bawaan memakai LogWaGateway dan menulis log tanpa token',
@@ -317,6 +321,96 @@ $tests[] = [
             assertSame(0, count($claimed2));
 
             @unlink($tmpErrLog);
+        } finally {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+        }
+    },
+];
+
+$tests[] = [
+    'name' => 'Fase 7.3: WaTemplateSeeder idempoten, presensi.alpa nonaktif bawaan, render format Indonesia, dan tolak placeholder ilegal',
+    'fn' => static function (): void {
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+
+        try {
+            $svc = new WaTemplateService();
+            $svc->ensureDefaults();
+            $all = WaTemplate::all();
+            assertSame(8, count($all));
+
+            $alpa = WaTemplate::findByJenis('presensi.alpa');
+            assertSame(0, (int) ($alpa['aktif'] ?? -1));
+            assertSame('ayah,ibu', $alpa['penerima'] ?? null);
+
+            $ketua = $pdo->query("SELECT id FROM users WHERE role = 'ketua_desa' LIMIT 1")->fetch();
+            $principal = ['id' => (int) $ketua['id'], 'role' => 'ketua_desa'];
+            $req = new Request('POST', '/wa/template/izin.disetujui', [], [], [], '');
+
+            // Ubah template izin.disetujui dengan placeholder sah
+            $svc->update('izin.disetujui', [
+                'isi' => 'Halo {nama_peserta}, izin {nama_event} ({tanggal_event}) OK - {nama_web}',
+                'penerima' => ['peserta'],
+                'aktif' => '1',
+            ], $principal, $req);
+
+            // Jalankan ensureDefaults lagi -> TIDAK boleh menimpa perubahan ketua
+            $svc->ensureDefaults();
+            $updated = WaTemplate::findByJenis('izin.disetujui');
+            assertSame('Halo {nama_peserta}, izin {nama_event} ({tanggal_event}) OK - {nama_web}', $updated['isi']);
+
+            // Tolak placeholder tidak sah
+            $caughtInvalidPh = false;
+            try {
+                $svc->update('foto.disetujui', [
+                    'isi' => 'Halo {nama_peserta}, PIN Anda {pin}',
+                    'penerima' => ['peserta'],
+                    'aktif' => '1',
+                ], $principal, $req);
+            } catch (ValidasiException) {
+                $caughtInvalidPh = true;
+            }
+            assertTrue($caughtInvalidPh, 'Placeholder tidak sah harus ditolak.');
+
+            // Tolak isi > 1000 karakter
+            $caughtTooLong = false;
+            try {
+                $svc->update('foto.disetujui', [
+                    'isi' => str_repeat('a', 1001),
+                    'penerima' => ['peserta'],
+                    'aktif' => '1',
+                ], $principal, $req);
+            } catch (ValidasiException) {
+                $caughtTooLong = true;
+            }
+            assertTrue($caughtTooLong, 'Isi > 1000 karakter harus ditolak.');
+
+            // Render format tanggal Indonesia, nominal, metode, tujuan_shodaqoh
+            $renderedShodaqoh = WaTemplate::render('shodaqoh.dikonfirmasi', [
+                'nama_peserta' => 'Budi',
+                'nominal' => 50000,
+                'metode' => 'qris',
+                'tujuan_shodaqoh' => 'kas',
+                'nama_web' => 'KMM Maju',
+            ]);
+            assertTrue(str_contains($renderedShodaqoh, 'Rp 50.000'));
+            assertTrue(str_contains($renderedShodaqoh, 'QRIS'));
+            assertTrue(str_contains($renderedShodaqoh, 'Kas KMM Desa'));
+
+            $renderedIzin = WaTemplate::render('izin.disetujui', [
+                'nama_peserta' => 'Budi',
+                'nama_event' => 'Ngaji Rutin',
+                'tanggal_event' => '2026-12-20 19:30:00',
+                'nama_web' => 'KMM Maju',
+            ]);
+            assertTrue(str_contains($renderedIzin, '20 Desember 2026, 19:30 WIB'));
+
+            // Reset ke default
+            $svc->resetDefault('izin.disetujui', $principal, $req);
+            $afterReset = WaTemplate::findByJenis('izin.disetujui');
+            assertTrue(str_contains((string) $afterReset['isi'], "Assalamu'alaikum {nama_peserta}."));
         } finally {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
