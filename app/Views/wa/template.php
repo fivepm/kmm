@@ -65,10 +65,13 @@ use App\Services\WaTemplateDefaults;
                     <div class="grid gap-4 md:grid-cols-3">
                         <div>
                             <span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Status Jenis</span>
-                            <label class="mt-2 inline-flex cursor-pointer items-center gap-2">
-                                <input type="checkbox" name="aktif" value="1" <?= $isAktif ? 'checked' : '' ?> class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
-                                <span class="text-sm text-slate-700">Aktifkan notifikasi ini</span>
-                            </label>
+                            <div class="mt-2 flex items-center gap-3">
+                                <label class="relative inline-flex cursor-pointer items-center">
+                                    <input type="checkbox" name="aktif" value="1" <?= $isAktif ? 'checked' : '' ?> class="peer sr-only">
+                                    <div class="h-6 w-11 rounded-full bg-slate-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-emerald-600 peer-checked:after:translate-x-5 peer-focus:ring-2 peer-focus:ring-emerald-500"></div>
+                                </label>
+                                <span class="text-sm text-slate-700"><?= $isAktif ? 'ON (Aktif)' : 'OFF (Nonaktif)' ?></span>
+                            </div>
                         </div>
 
                         <div>

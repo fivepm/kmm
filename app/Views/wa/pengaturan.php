@@ -37,19 +37,42 @@ declare(strict_types=1);
 
             <form method="post" action="/wa/pengaturan" class="mt-4 space-y-4">
                 <?= csrf_field() ?>
-                <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
-                    <input type="checkbox" name="wa_aktif" value="1" <?= $waAktif ? 'checked' : '' ?> class="h-5 w-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                <div class="flex items-center justify-between rounded-lg border border-slate-200 p-4">
                     <div>
-                        <div class="text-sm font-semibold text-slate-900">Aktifkan Notifikasi WhatsApp</div>
-                        <div class="text-xs text-slate-500">Status saat ini: <?= $waAktif ? 'Aktif' : 'Nonaktif' ?></div>
+                        <div class="text-sm font-semibold text-slate-900">Notifikasi WhatsApp Global</div>
+                        <div id="wa_global_status_text" class="mt-0.5 text-xs font-medium <?= $waAktif ? 'text-emerald-700' : 'text-slate-500' ?>">
+                            <?= $waAktif ? 'ON — Aktif' : 'OFF — Nonaktif' ?>
+                        </div>
                     </div>
-                </label>
+
+                    <label class="relative inline-flex cursor-pointer items-center">
+                        <input id="wa_aktif_toggle" type="checkbox" name="wa_aktif" value="1" <?= $waAktif ? 'checked' : '' ?> class="peer sr-only">
+                        <div class="h-7 w-14 rounded-full bg-slate-300 transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-emerald-600 peer-checked:after:translate-x-7 peer-focus:ring-2 peer-focus:ring-emerald-500"></div>
+                    </label>
+                </div>
 
                 <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
                     Simpan Pengaturan
                 </button>
             </form>
         </section>
+
+        <script>
+        (() => {
+            const toggle = document.getElementById('wa_aktif_toggle');
+            const label = document.getElementById('wa_global_status_text');
+            if (!toggle || !label) return;
+            toggle.addEventListener('change', () => {
+                if (toggle.checked) {
+                    label.textContent = 'ON — Aktif';
+                    label.className = 'mt-0.5 text-xs font-medium text-emerald-700';
+                } else {
+                    label.textContent = 'OFF — Nonaktif';
+                    label.className = 'mt-0.5 text-xs font-medium text-slate-500';
+                }
+            });
+        })();
+        </script>
 
         <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 class="text-lg font-semibold text-slate-900">Ringkasan Adapter (.env)</h2>
