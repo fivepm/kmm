@@ -2,9 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Core\Database;
+use App\Models\Setting;
+use App\Models\WaOutbox;
 use App\Services\Wa\LogWaGateway;
 use App\Services\Wa\SyncraftGateway;
 use App\Services\Wa\WaGatewayFactory;
+use App\Services\Wa\WaSendResult;
+use App\Services\WaKirimService;
+use App\Services\WaQueue;
 
 $tests[] = [
     'name' => 'Fase 7.1: WaGatewayFactory bawaan memakai LogWaGateway dan menulis log tanpa token',
@@ -98,5 +104,223 @@ $tests[] = [
         assertTrue(!$resNet->sukses);
         assertTrue($resNet->retryable);
         assertSame(0, $resNet->httpStatus);
+    },
+];
+
+$tests[] = [
+    'name' => 'Fase 7.2: WaQueue::tambah menghormati saklar, normalisasi nomor, anti-duplikat UNIQUE, dan rollback transaksi',
+    'fn' => static function (): void {
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+
+        try {
+            $now = '2026-12-17 10:00:00';
+            $pdo->prepare(
+                "INSERT INTO wa_template (jenis, nama, deskripsi, penerima, isi, aktif, hari_sebelum, created_at, updated_at)
+                 VALUES ('izin.disetujui', 'Izin Disetujui', 'Test', 'peserta', 'Halo', 1, NULL, ?, ?)
+                 ON DUPLICATE KEY UPDATE aktif = 1"
+            )->execute([$now, $now]);
+
+            // Saklar global nonaktif -> tidak antre
+            Setting::simpan('wa_aktif', '0', null);
+            $idOff = WaQueue::tambah('izin.disetujui', 'peserta', 1, '081234567890', 'Pesan 1', 'izin', 101);
+            assertSame(null, $idOff);
+
+            // Aktifkan global, nonaktifkan template -> tidak antre
+            Setting::simpan('wa_aktif', '1', null);
+            $pdo->exec("UPDATE wa_template SET aktif = 0 WHERE jenis = 'izin.disetujui'");
+            $idTplOff = WaQueue::tambah('izin.disetujui', 'peserta', 1, '081234567890', 'Pesan 1', 'izin', 101);
+            assertSame(null, $idTplOff);
+
+            // Aktifkan template, nomor kosong / tidak valid -> dilewati diam-diam
+            $pdo->exec("UPDATE wa_template SET aktif = 1 WHERE jenis = 'izin.disetujui'");
+            assertSame(null, WaQueue::tambah('izin.disetujui', 'peserta', 1, '', 'Pesan 1', 'izin', 101));
+            assertSame(null, WaQueue::tambah('izin.disetujui', 'peserta', 1, 'abc-invalid', 'Pesan 1', 'izin', 101));
+
+            // Berhasil antre + duplikat kejadian yang sama ditangani tenang
+            $id1 = WaQueue::tambah('izin.disetujui', 'peserta', 1, '0812-3456-7890', 'Pesan 1', 'izin', 101);
+            assertTrue(is_int($id1) && $id1 > 0);
+            $idDup = WaQueue::tambah('izin.disetujui', 'peserta', 1, '081234567890', 'Pesan 1', 'izin', 101);
+            assertSame(null, $idDup);
+
+            $row = WaOutbox::findById($id1);
+            assertSame('6281234567890', $row['tujuan'] ?? null);
+            assertSame('antri', $row['status'] ?? null);
+        } finally {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+        }
+    },
+];
+
+$tests[] = [
+    'name' => 'Fase 7.2: WaKirimService retry maks 3x, permanen 400, stop 401 tanpa ubah percobaan, klaim atomik, dan pulihkan macet',
+    'fn' => static function (): void {
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+
+        try {
+            $now = new DateTimeImmutable('2026-12-17 10:00:00', new DateTimeZone('Asia/Jakarta'));
+            $nowStr = $now->format('Y-m-d H:i:s');
+            $stuckStr = $now->modify('-10 minutes')->format('Y-m-d H:i:s');
+
+            // 1. Baris macet di 'diproses' > 5 menit harus pulih
+            $stuckId = (int) WaOutbox::insert([
+                'jenis' => 'foto.disetujui',
+                'penerima_tipe' => 'peserta',
+                'penerima_id' => 1,
+                'tujuan' => '628111111111',
+                'pesan' => 'Stuck test',
+                'entitas' => 'foto_req',
+                'entitas_id' => 1,
+                'status' => 'diproses',
+                'percobaan' => 0,
+                'jadwal_kirim' => $stuckStr,
+                'created_at' => $stuckStr,
+                'updated_at' => $stuckStr,
+            ]);
+
+            $tmpErrLog = sys_get_temp_dir() . '/kmm_wa_err_' . bin2hex(random_bytes(4)) . '.log';
+            $svc = new WaKirimService($tmpErrLog);
+
+            // Gateway sukses
+            $okGw = new class implements \App\Services\Wa\WaGateway {
+                public function name(): string { return 'mock-ok'; }
+                public function send(string $nomor, string $pesan): WaSendResult {
+                    return WaSendResult::ok('prov-1', 200);
+                }
+            };
+
+            $res1 = $svc->prosesBatch($okGw, 10, 0, 0, 48, $now);
+            assertSame(1, $res1['dipulihkan']);
+            assertSame(1, $res1['terkirim']);
+            assertSame('terkirim', WaOutbox::findById($stuckId)['status'] ?? null);
+
+            // 2. Galat sementara (429) -> 3 kali gagal -> status 'gagal'
+            $retryId = (int) WaOutbox::insert([
+                'jenis' => 'foto.disetujui',
+                'penerima_tipe' => 'peserta',
+                'penerima_id' => 2,
+                'tujuan' => '628222222222',
+                'pesan' => 'Retry test',
+                'entitas' => 'foto_req',
+                'entitas_id' => 2,
+                'status' => 'antri',
+                'percobaan' => 0,
+                'jadwal_kirim' => $nowStr,
+                'created_at' => $nowStr,
+                'updated_at' => $nowStr,
+            ]);
+
+            $retryGw = new class implements \App\Services\Wa\WaGateway {
+                public function name(): string { return 'mock-429'; }
+                public function send(string $nomor, string $pesan): WaSendResult {
+                    return WaSendResult::temporaryFailure('HTTP 429 rate limit', 429, 30);
+                }
+            };
+
+            $svc->prosesBatch($retryGw, 10, 0, 0, 48, $now);
+            $r1 = WaOutbox::findById($retryId);
+            assertSame('antri', $r1['status']);
+            assertSame(1, (int) $r1['percobaan']);
+
+            $svc->prosesBatch($retryGw, 10, 0, 0, 48, $now->modify('+2 minutes'));
+            $r2 = WaOutbox::findById($retryId);
+            assertSame('antri', $r2['status']);
+            assertSame(2, (int) $r2['percobaan']);
+
+            $svc->prosesBatch($retryGw, 10, 0, 0, 48, $now->modify('+10 minutes'));
+            $r3 = WaOutbox::findById($retryId);
+            assertSame('gagal', $r3['status']);
+            assertSame(3, (int) $r3['percobaan']);
+
+            // 3. Galat permanen 400 -> langsung gagal pada percobaan ke-1
+            $permId = (int) WaOutbox::insert([
+                'jenis' => 'foto.disetujui',
+                'penerima_tipe' => 'peserta',
+                'penerima_id' => 3,
+                'tujuan' => '628333333333',
+                'pesan' => 'Perm test',
+                'entitas' => 'foto_req',
+                'entitas_id' => 3,
+                'status' => 'antri',
+                'percobaan' => 0,
+                'jadwal_kirim' => $nowStr,
+                'created_at' => $nowStr,
+                'updated_at' => $nowStr,
+            ]);
+
+            $permGw = new class implements \App\Services\Wa\WaGateway {
+                public function name(): string { return 'mock-400'; }
+                public function send(string $nomor, string $pesan): WaSendResult {
+                    return WaSendResult::permanentFailure('HTTP 400 invalid payload', 400);
+                }
+            };
+
+            $svc->prosesBatch($permGw, 10, 0, 0, 48, $now);
+            $rp = WaOutbox::findById($permId);
+            assertSame('gagal', $rp['status']);
+            assertSame(1, (int) $rp['percobaan']);
+
+            // 4. Galat konfigurasi 401 -> hentikan batch, tetap 'antri', percobaan tetap 0
+            $cfgId1 = (int) WaOutbox::insert([
+                'jenis' => 'foto.disetujui',
+                'penerima_tipe' => 'peserta',
+                'penerima_id' => 4,
+                'tujuan' => '628444444444',
+                'pesan' => 'Cfg 1',
+                'entitas' => 'foto_req',
+                'entitas_id' => 4,
+                'status' => 'antri',
+                'percobaan' => 0,
+                'jadwal_kirim' => $nowStr,
+                'created_at' => $nowStr,
+                'updated_at' => $nowStr,
+            ]);
+            $cfgId2 = (int) WaOutbox::insert([
+                'jenis' => 'foto.disetujui',
+                'penerima_tipe' => 'peserta',
+                'penerima_id' => 5,
+                'tujuan' => '628555555555',
+                'pesan' => 'Cfg 2',
+                'entitas' => 'foto_req',
+                'entitas_id' => 5,
+                'status' => 'antri',
+                'percobaan' => 0,
+                'jadwal_kirim' => $nowStr,
+                'created_at' => $nowStr,
+                'updated_at' => $nowStr,
+            ]);
+
+            $cfgGw = new class implements \App\Services\Wa\WaGateway {
+                public int $calls = 0;
+                public function name(): string { return 'mock-401'; }
+                public function send(string $nomor, string $pesan): WaSendResult {
+                    $this->calls++;
+                    return WaSendResult::configurationFailure('HTTP 401: API key tidak valid', 401);
+                }
+            };
+
+            $resCfg = $svc->prosesBatch($cfgGw, 10, 0, 0, 48, $now);
+            assertTrue($resCfg['dihentikan_konfigurasi']);
+            assertSame(1, $cfgGw->calls);
+            assertSame('antri', WaOutbox::findById($cfgId1)['status']);
+            assertSame(0, (int) WaOutbox::findById($cfgId1)['percobaan']);
+            assertSame('antri', WaOutbox::findById($cfgId2)['status']);
+            assertTrue(str_contains((string) Setting::get('wa_config_error'), '401'));
+
+            // 5. Klaim atomik: klaim kedua pada jadwal sama mendapat 0 baris
+            $claimed1 = WaOutbox::claimBatch(10, $nowStr);
+            assertTrue(count($claimed1) >= 2);
+            $claimed2 = WaOutbox::claimBatch(10, $nowStr);
+            assertSame(0, count($claimed2));
+
+            @unlink($tmpErrLog);
+        } finally {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+        }
     },
 ];
