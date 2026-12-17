@@ -19,7 +19,6 @@ $kelompok = (string) ($principal['kelompok_nama'] ?? '-');
                     <span class="brand-chip"><?= icon_svg('users', 'h-3.5 w-3.5') ?><?= e($kelompok) ?></span>
                 </div>
             </div>
-            <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 font-heading text-lg font-bold text-white ring-1 ring-white/25" aria-hidden="true"><?= e(inisial($nama)) ?></span>
         </div>
     </section>
 

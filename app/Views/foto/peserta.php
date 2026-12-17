@@ -22,15 +22,21 @@ $labelStatus = static fn (string $status): string => match ($status) {
 ?>
 <div class="space-y-6">
     <section class="card">
-        <div class="flex items-start gap-4">
-            <span class="icon-tile"><?= icon_svg('camera') ?></span>
-            <div class="min-w-0 flex-1">
-                <p class="eyebrow">Foto saya</p>
-                <h2 class="mt-0.5 font-heading text-xl font-bold">Foto Muda-Mudi</h2>
-                <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                    Foto wajib berrasio 3:4. Foto lama tetap berlaku sampai pengurus menyetujui permohonan Anda.
-                </p>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="flex min-w-0 flex-1 items-start gap-4">
+                <span class="icon-tile"><?= icon_svg('camera') ?></span>
+                <div class="min-w-0 flex-1">
+                    <p class="eyebrow">Foto saya</p>
+                    <h2 class="mt-0.5 font-heading text-xl font-bold">Foto Muda-Mudi</h2>
+                    <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
+                        Foto wajib berrasio 3:4. Foto lama tetap berlaku sampai pengurus menyetujui permohonan Anda.
+                    </p>
+                </div>
             </div>
+            <a href="/beranda" class="btn-secondary shrink-0">
+                <?= icon_svg('arrow-right', 'h-4 w-4 rotate-180') ?>
+                Kembali
+            </a>
         </div>
     </section>
 

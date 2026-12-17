@@ -6,31 +6,26 @@ declare(strict_types=1);
 /** @var string $roleLabel */
 $isPeserta = ($principal['type'] ?? '') === 'peserta';
 $nama = (string) ($principal['nama'] ?? '');
-$home = $isPeserta ? '/beranda' : '/dashboard';
 ?>
 <div class="space-y-6">
     <section class="card">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div class="flex flex-col items-center gap-3 text-center">
             <?php if ($isPeserta && is_array($peserta)): ?>
                 <img src="/peserta/<?= e((string) $peserta['id']) ?>/foto" alt="Foto <?= e($nama) ?>"
-                     class="h-24 w-[72px] shrink-0 self-center rounded-2xl border border-border object-cover sm:self-start" width="72" height="96">
+                     class="h-28 w-28 shrink-0 rounded-full border-2 border-primary/30 object-cover object-top shadow-sm" width="112" height="112">
             <?php else: ?>
-                <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary font-heading text-xl font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e(inisial($nama)) ?></span>
+                <span class="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-primary/30 bg-primary font-heading text-2xl font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e(inisial($nama)) ?></span>
             <?php endif; ?>
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 w-full">
                 <p class="eyebrow">Profil</p>
                 <h2 class="mt-0.5 break-words font-heading text-2xl font-bold"><?= e($nama) ?></h2>
-                <div class="mt-2 flex flex-wrap gap-2">
+                <div class="mt-2 flex flex-wrap justify-center gap-2">
                     <span class="badge"><?= e($roleLabel) ?></span>
                     <?php if (!empty($principal['kelompok_nama'])): ?>
                         <span class="badge"><?= e((string) $principal['kelompok_nama']) ?></span>
                     <?php endif; ?>
                 </div>
             </div>
-            <a href="<?= e($home) ?>" class="btn-secondary self-start">
-                <?= icon_svg('arrow-right', 'h-4 w-4 rotate-180') ?>
-                Kembali
-            </a>
         </div>
     </section>
 

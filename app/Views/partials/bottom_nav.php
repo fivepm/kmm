@@ -9,7 +9,7 @@ $items = [
     ['label' => 'Event', 'route' => '/event', 'icon' => 'calendar'],
     ['label' => 'Izin', 'route' => '/izin', 'icon' => 'file-text'],
     ['label' => 'Tabungan', 'route' => '/tabungan', 'icon' => 'piggy-bank'],
-    ['label' => 'Profil/QR', 'route' => '/profil', 'icon' => 'qr-code'],
+    ['label' => 'Profil', 'route' => '/profil', 'icon' => 'user'],
 ];
 ?>
 <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]" aria-label="Navigasi bawah">
