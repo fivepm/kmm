@@ -9,7 +9,7 @@ declare(strict_types=1);
     <nav class="text-sm text-[var(--color-muted-foreground)]" aria-label="Remah roti">
         <a href="/peserta" class="hover:text-primary">Muda-Mudi</a>
         <span aria-hidden="true"> / </span>
-        <a href="/muda-mudi/<?= e((string) $row['id']) ?>" class="hover:text-primary"><?= e((string) $row['nama']) ?></a>
+        <a href="/peserta/<?= e((string) $row['id']) ?>" class="hover:text-primary"><?= e((string) $row['nama']) ?></a>
         <span aria-hidden="true"> / </span>
         <span class="font-semibold text-foreground">QR</span>
     </nav>
@@ -44,7 +44,7 @@ declare(strict_types=1);
         </dl>
 
         <?php if ($bisaRegenerasi): ?>
-            <form method="post" action="/muda-mudi/<?= e((string) $row['id']) ?>/qr" class="mt-5 border-t border-border pt-5"
+            <form method="post" action="/peserta/<?= e((string) $row['id']) ?>/qr" class="mt-5 border-t border-border pt-5"
                   data-confirm="1"
                   data-confirm-title="Buat QR baru?"
                   data-confirm-text="QR lama langsung tidak berlaku. Pastikan Anda siap mencetak QR baru saat ini juga."

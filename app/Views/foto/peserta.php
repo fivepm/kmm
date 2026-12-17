@@ -44,7 +44,7 @@ $labelStatus = static fn (string $status): string => match ($status) {
     <?php else: ?>
         <section class="card">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
-                <img src="/muda-mudi/<?= e((string) $peserta['id']) ?>/foto" alt="Foto saat ini"
+                <img src="/peserta/<?= e((string) $peserta['id']) ?>/foto" alt="Foto saat ini"
                      class="h-52 w-[156px] self-center rounded-xl border border-border object-cover sm:self-start" width="156" height="208">
                 <div class="min-w-0 flex-1">
                     <h3 class="font-heading text-lg font-semibold"><?= e((string) $peserta['nama']) ?></h3>

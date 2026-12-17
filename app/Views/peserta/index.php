@@ -164,11 +164,11 @@ $sampai = min($total, $halaman * $perHalaman);
                             <?php $aktif = (int) ($row['aktif'] ?? 0) === 1; ?>
                             <tr>
                                 <td class="px-4 py-3">
-                                    <img src="/muda-mudi/<?= e((string) $row['id']) ?>/foto" alt="Foto <?= e((string) $row['nama']) ?>"
+                                    <img src="/peserta/<?= e((string) $row['id']) ?>/foto" alt="Foto <?= e((string) $row['nama']) ?>"
                                          class="h-14 w-11 rounded-lg border border-border object-cover" width="44" height="56" loading="lazy">
                                 </td>
                                 <td class="px-4 py-3">
-                                    <a href="/muda-mudi/<?= e((string) $row['id']) ?>" class="font-semibold text-primary hover:underline"><?= e((string) $row['nama']) ?></a>
+                                    <a href="/peserta/<?= e((string) $row['id']) ?>" class="font-semibold text-primary hover:underline"><?= e((string) $row['nama']) ?></a>
                                     <p class="text-xs text-[var(--color-muted-foreground)]"><?= ($row['jenis_kelamin'] ?? '') === 'L' ? 'Laki-laki' : 'Perempuan' ?></p>
                                 </td>
                                 <td class="px-4 py-3"><?= e((string) ($row['kelompok_nama'] ?? '-')) ?></td>
@@ -188,9 +188,9 @@ $sampai = min($total, $halaman * $perHalaman);
                                 </td>
                                 <td class="px-4 py-3">
                                     <div class="flex flex-wrap items-center justify-end gap-2">
-                                        <a href="/muda-mudi/<?= e((string) $row['id']) ?>" class="btn-ghost min-h-touch px-3 py-1.5 text-sm">Detail</a>
+                                        <a href="/peserta/<?= e((string) $row['id']) ?>" class="btn-ghost min-h-touch px-3 py-1.5 text-sm">Detail</a>
                                         <?php if ($bisaTulis): ?>
-                                            <a href="/muda-mudi/<?= e((string) $row['id']) ?>/ubah" class="btn-secondary min-h-touch px-3 py-1.5 text-sm">Ubah</a>
+                                            <a href="/peserta/<?= e((string) $row['id']) ?>/ubah" class="btn-secondary min-h-touch px-3 py-1.5 text-sm">Ubah</a>
                                         <?php endif; ?>
                                     </div>
                                 </td>

@@ -42,7 +42,7 @@ $tanggal = static function (mixed $nilai): string {
                     <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
                         <div class="flex gap-3">
                             <figure class="text-center">
-                                <img src="/muda-mudi/<?= e((string) $row['peserta_id']) ?>/foto" alt="Foto lama <?= e((string) $row['peserta_nama']) ?>"
+                                <img src="/peserta/<?= e((string) $row['peserta_id']) ?>/foto" alt="Foto lama <?= e((string) $row['peserta_nama']) ?>"
                                      class="h-40 w-[120px] rounded-xl border border-border object-cover" width="120" height="160">
                                 <figcaption class="mt-1 text-xs text-[var(--color-muted-foreground)]">Foto lama</figcaption>
                             </figure>

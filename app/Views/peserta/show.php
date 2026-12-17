@@ -27,7 +27,7 @@ $tanggal = static function (mixed $nilai): string {
 
     <section class="card">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
-            <img src="/muda-mudi/<?= e((string) $row['id']) ?>/foto" alt="Foto <?= e((string) $row['nama']) ?>"
+            <img src="/peserta/<?= e((string) $row['id']) ?>/foto" alt="Foto <?= e((string) $row['nama']) ?>"
                  class="h-56 w-[168px] shrink-0 self-center rounded-xl border border-border object-cover sm:self-start"
                  width="168" height="224">
 
@@ -46,13 +46,13 @@ $tanggal = static function (mixed $nilai): string {
 
                 <div class="mt-5 flex flex-wrap gap-2">
                     <?php if ($bisaUbah): ?>
-                        <a href="/muda-mudi/<?= e((string) $row['id']) ?>/ubah" class="btn-primary">
+                        <a href="/peserta/<?= e((string) $row['id']) ?>/ubah" class="btn-primary">
                             <?= icon_svg('user-cog', 'h-4 w-4') ?>
                             Ubah Data
                         </a>
                     <?php endif; ?>
                     <?php if ($bisaQr): ?>
-                        <a href="/muda-mudi/<?= e((string) $row['id']) ?>/qr" class="btn-secondary">
+                        <a href="/peserta/<?= e((string) $row['id']) ?>/qr" class="btn-secondary">
                             <?= icon_svg('qr-code', 'h-4 w-4') ?>
                             Kelola QR
                         </a>
@@ -141,7 +141,7 @@ $tanggal = static function (mixed $nilai): string {
         </dl>
 
         <?php if ($bisaUbah): ?>
-            <form method="post" action="/muda-mudi/<?= e((string) $row['id']) ?>/aktif" class="mt-5 border-t border-border pt-5"
+            <form method="post" action="/peserta/<?= e((string) $row['id']) ?>/aktif" class="mt-5 border-t border-border pt-5"
                   data-confirm="1"
                   data-confirm-title="<?= $aktif ? 'Nonaktifkan peserta?' : 'Aktifkan peserta?' ?>"
                   data-confirm-text="<?= $aktif ? 'Peserta nonaktif tidak bisa login, dipresensi, atau menerima event baru. Data tetap tersimpan.' : 'Peserta akan aktif kembali dan bisa login serta dipresensi.' ?>"

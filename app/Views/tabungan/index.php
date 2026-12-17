@@ -118,7 +118,7 @@ declare(strict_types=1);
                                 <td class="whitespace-nowrap px-4 py-3 text-right text-destructive">Rp <?= number_format((int) $row['total_tarik'], 0, ',', '.') ?></td>
                                 <td class="whitespace-nowrap px-4 py-3 text-right font-bold text-foreground">Rp <?= number_format((int) $row['saldo'], 0, ',', '.') ?></td>
                                 <td class="whitespace-nowrap px-4 py-3 text-right">
-                                    <a href="/tabungan/muda-mudi/<?= (int) $row['peserta_id'] ?>" class="inline-flex min-h-touch items-center text-primary hover:underline">Riwayat</a>
+                                    <a href="/tabungan/peserta/<?= (int) $row['peserta_id'] ?>" class="inline-flex min-h-touch items-center text-primary hover:underline">Riwayat</a>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

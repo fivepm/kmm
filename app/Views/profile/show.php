@@ -12,7 +12,7 @@ $home = $isPeserta ? '/beranda' : '/dashboard';
     <section class="card">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
             <?php if ($isPeserta && is_array($peserta)): ?>
-                <img src="/muda-mudi/<?= e((string) $peserta['id']) ?>/foto" alt="Foto <?= e($nama) ?>"
+                <img src="/peserta/<?= e((string) $peserta['id']) ?>/foto" alt="Foto <?= e($nama) ?>"
                      class="h-24 w-[72px] shrink-0 self-center rounded-2xl border border-border object-cover sm:self-start" width="72" height="96">
             <?php else: ?>
                 <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary font-heading text-xl font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e(inisial($nama)) ?></span>
@@ -75,7 +75,7 @@ $home = $isPeserta ? '/beranda' : '/dashboard';
                         </button>
 
                         <div id="qr-peserta-panel" class="mt-4 hidden rounded-2xl border border-border bg-white p-5 text-center shadow-sm">
-                            <img id="qr-muda-mudi-img" data-src="/profil/qr" src="" alt="QR Code Presensi <?= e($nama) ?>" class="mx-auto h-56 w-56 rounded-lg" width="224" height="224">
+                            <img id="qr-peserta-img" data-src="/profil/qr" src="" alt="QR Code Presensi <?= e($nama) ?>" class="mx-auto h-56 w-56 rounded-lg" width="224" height="224">
                             <p class="mt-3 text-sm font-semibold text-slate-900"><?= e($nama) ?></p>
                             <?php if (!empty($principal['kelompok_nama'])): ?>
                                 <p class="text-xs text-slate-600"><?= e((string) $principal['kelompok_nama']) ?></p>
@@ -95,8 +95,8 @@ $home = $isPeserta ? '/beranda' : '/dashboard';
         <script>
         document.addEventListener('DOMContentLoaded', function () {
             var btn = document.getElementById('btn-toggle-qr');
-            var panel = document.getElementById('qr-muda-mudi-panel');
-            var img = document.getElementById('qr-muda-mudi-img');
+            var panel = document.getElementById('qr-peserta-panel');
+            var img = document.getElementById('qr-peserta-img');
             if (!btn || !panel || !img) return;
             var label = btn.querySelector('span');
             btn.addEventListener('click', function () {

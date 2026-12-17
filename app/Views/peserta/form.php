@@ -142,7 +142,7 @@ $galat = static function (string $nama) use ($errors): string {
                 <p class="text-sm text-[var(--color-muted-foreground)]">JPG, PNG, atau WebP maksimal 2 MB. Sumber minimal 300x400 px.</p>
 
                 <?php if ($isEdit && !empty($row['foto_path'])): ?>
-                    <img src="/muda-mudi/<?= e((string) $row['id']) ?>/foto" alt="Foto saat ini" class="mx-auto h-48 w-36 rounded-xl border border-border object-cover">
+                    <img src="/peserta/<?= e((string) $row['id']) ?>/foto" alt="Foto saat ini" class="mx-auto h-48 w-36 rounded-xl border border-border object-cover">
                     <p class="text-center text-sm text-[var(--color-muted-foreground)]">Foto saat ini. Pilih berkas baru untuk mengganti.</p>
                 <?php endif; ?>
 
