@@ -19,10 +19,10 @@ $tanggal = static function (mixed $nilai): string {
         <div class="flex items-start gap-4">
             <span class="icon-tile"><?= icon_svg('camera') ?></span>
             <div class="min-w-0 flex-1">
-                <p class="eyebrow">Foto peserta</p>
+                <p class="eyebrow">Foto muda-mudi</p>
                 <h2 class="mt-0.5 font-heading text-xl font-bold">Permohonan Ganti Foto</h2>
                 <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                    Setujui atau tolak permohonan peserta. Foto lama tetap berlaku sampai permohonan disetujui. Setiap keputusan tercatat di log aktivitas.
+                    Setujui atau tolak permohonan muda-mudi. Foto lama tetap berlaku sampai permohonan disetujui. Setiap keputusan tercatat di log aktivitas.
                 </p>
             </div>
         </div>
@@ -42,7 +42,7 @@ $tanggal = static function (mixed $nilai): string {
                     <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
                         <div class="flex gap-3">
                             <figure class="text-center">
-                                <img src="/peserta/<?= e((string) $row['peserta_id']) ?>/foto" alt="Foto lama <?= e((string) $row['peserta_nama']) ?>"
+                                <img src="/muda-mudi/<?= e((string) $row['peserta_id']) ?>/foto" alt="Foto lama <?= e((string) $row['peserta_nama']) ?>"
                                      class="h-40 w-[120px] rounded-xl border border-border object-cover" width="120" height="160">
                                 <figcaption class="mt-1 text-xs text-[var(--color-muted-foreground)]">Foto lama</figcaption>
                             </figure>

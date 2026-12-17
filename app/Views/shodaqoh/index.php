@@ -14,7 +14,7 @@ declare(strict_types=1);
 <div class="space-y-6">
     <div>
         <h2 class="font-heading text-xl font-bold text-foreground">Shodaqoh Kas Desa</h2>
-        <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Input langsung atau konfirmasi pengajuan shodaqoh kas dari peserta. Tunai masuk ke Cash, QRIS masuk ke Saldo.</p>
+        <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Input langsung atau konfirmasi pengajuan shodaqoh kas dari muda-mudi. Tunai masuk ke Cash, QRIS masuk ke Saldo.</p>
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2">
@@ -35,9 +35,9 @@ declare(strict_types=1);
             <form method="post" action="/shodaqoh" class="mt-4 grid gap-3 md:grid-cols-4">
                 <?= csrf_field() ?>
                 <div class="md:col-span-2">
-                    <label class="label" for="shodaqoh_peserta_id">Peserta *</label>
+                    <label class="label" for="shodaqoh_peserta_id">Muda-Mudi *</label>
                     <select id="shodaqoh_peserta_id" name="peserta_id" required class="input">
-                        <option value="">-- Pilih Peserta --</option>
+                        <option value="">-- Pilih Muda-Mudi --</option>
                         <?php foreach ($pesertaList as $p): ?>
                             <option value="<?= (int) $p['id'] ?>"><?= e((string) $p['nama']) ?> (<?= e((string) $p['kelompok_nama']) ?>)</option>
                         <?php endforeach; ?>
@@ -81,8 +81,8 @@ declare(strict_types=1);
                 </select>
             </div>
             <div>
-                <label class="label" for="f_q">Cari Peserta / Kelompok</label>
-                <input id="f_q" type="text" name="q" value="<?= e($filters['q']) ?>" placeholder="Nama peserta..." class="input">
+                <label class="label" for="f_q">Cari Muda-Mudi / Kelompok</label>
+                <input id="f_q" type="text" name="q" value="<?= e($filters['q']) ?>" placeholder="Nama muda-mudi..." class="input">
             </div>
             <div class="flex items-end gap-2">
                 <button type="submit" class="btn-primary w-full">Filter</button>
@@ -97,7 +97,7 @@ declare(strict_types=1);
                 <thead class="bg-muted text-left text-xs font-semibold text-[var(--color-muted-foreground)]">
                     <tr>
                         <th class="px-4 py-3">Waktu</th>
-                        <th class="px-4 py-3">Peserta</th>
+                        <th class="px-4 py-3">Muda-Mudi</th>
                         <th class="px-4 py-3">Kelompok</th>
                         <th class="px-4 py-3 text-right">Nominal</th>
                         <th class="px-4 py-3">Metode</th>

@@ -46,7 +46,7 @@ $sesiId = (int) $sesi['id'];
             <div id="last-scan-card" class="card hidden space-y-3">
                 <h3 class="font-heading text-base font-semibold">Hasil pindai terakhir</h3>
                 <div class="flex items-center gap-4">
-                    <img id="last-scan-foto" src="" alt="Foto peserta"
+                    <img id="last-scan-foto" src="" alt="Foto muda-mudi"
                          class="h-24 w-[72px] shrink-0 rounded-lg border border-border object-cover bg-muted">
                     <div class="min-w-0">
                         <p id="last-scan-nama" class="font-heading text-base font-bold"></p>
@@ -60,12 +60,12 @@ $sesiId = (int) $sesi['id'];
                 <div>
                     <h3 class="font-heading text-base font-semibold">Input presensi manual (cadangan)</h3>
                     <p class="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                        Gunakan bila QR peserta bermasalah. Cari nama peserta target sesi ini.
+                        Gunakan bila QR muda-mudi bermasalah. Cari nama muda-mudi target sesi ini.
                     </p>
                 </div>
 
                 <div class="space-y-2">
-                    <label for="manual-search" class="label">Cari nama peserta</label>
+                    <label for="manual-search" class="label">Cari nama muda-mudi</label>
                     <div class="flex gap-2">
                         <input id="manual-search" type="text" class="input" placeholder="Ketik minimal 2 huruf...">
                         <button type="button" id="btn-manual-search" class="btn-secondary shrink-0">Cari</button>
@@ -75,9 +75,9 @@ $sesiId = (int) $sesi['id'];
                 <form id="manual-form" method="post" action="/presensi/manual/<?= e((string) $sesiId) ?>" class="space-y-3">
                     <?= csrf_field() ?>
                     <div>
-                        <label for="manual-peserta-id" class="label">Pilih peserta</label>
+                        <label for="manual-peserta-id" class="label">Pilih muda-mudi</label>
                         <select id="manual-peserta-id" name="peserta_id" class="input" required>
-                            <option value="">-- Cari peserta terlebih dahulu --</option>
+                            <option value="">-- Cari muda-mudi terlebih dahulu --</option>
                         </select>
                     </div>
                     <div>
@@ -95,7 +95,7 @@ $sesiId = (int) $sesi['id'];
 <div id="presensi-config"
      data-scan-url="/presensi/scan/<?= e((string) $sesiId) ?>"
      data-manual-url="/presensi/manual/<?= e((string) $sesiId) ?>"
-     data-search-url="/presensi/scan/<?= e((string) $sesiId) ?>/cari-peserta"
+     data-search-url="/presensi/scan/<?= e((string) $sesiId) ?>/cari-muda-mudi"
      data-csrf="<?= e(\App\Core\Csrf::token()) ?>"></div>
 <script src="<?= e(asset('assets/vendor/html5-qrcode/html5-qrcode.min.js')) ?>"></script>
 <script src="<?= e(asset('assets/js/presensi-scan.js')) ?>"></script>

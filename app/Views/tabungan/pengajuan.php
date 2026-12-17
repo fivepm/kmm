@@ -12,9 +12,9 @@ declare(strict_types=1);
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h2 class="font-heading text-xl font-bold text-foreground">Pengajuan Tabungan Peserta</h2>
+            <h2 class="font-heading text-xl font-bold text-foreground">Pengajuan Tabungan Muda-Mudi</h2>
             <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                Setujui atau tolak pengajuan setoran dan penarikan tabungan dari peserta.
+                Setujui atau tolak pengajuan setoran dan penarikan tabungan dari muda-mudi.
                 <?php if ($menungguCount > 0): ?>
                     <span class="ml-1 inline-flex items-center rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
                         <?= $menungguCount ?> menunggu
@@ -56,7 +56,7 @@ declare(strict_types=1);
                 <thead class="bg-muted text-left text-xs font-semibold text-[var(--color-muted-foreground)]">
                     <tr>
                         <th class="px-4 py-3">Tanggal</th>
-                        <th class="px-4 py-3">Peserta</th>
+                        <th class="px-4 py-3">Muda-Mudi</th>
                         <th class="px-4 py-3">Jenis</th>
                         <th class="px-4 py-3 text-right">Nominal</th>
                         <th class="px-4 py-3">Metode & Bukti</th>
@@ -134,7 +134,7 @@ declare(strict_types=1);
                                                       action="/tabungan/pengajuan/<?= (int) $row['id'] ?>/setujui"
                                                       data-confirm="1"
                                                       data-confirm-title="Setujui pengajuan ini?"
-                                                      data-confirm-text="Saldo peserta akan langsung diperbarui sesuai transaksi."
+                                                      data-confirm-text="Saldo muda-mudi akan langsung diperbarui sesuai transaksi."
                                                       data-confirm-button="Ya, setujui">
                                                     <?= csrf_field() ?>
                                                     <button type="submit" class="btn-primary px-3 py-1.5 text-xs">Setujui</button>
@@ -144,7 +144,7 @@ declare(strict_types=1);
                                                       class="flex items-center gap-1.5"
                                                       data-confirm="1"
                                                       data-confirm-title="Tolak pengajuan ini?"
-                                                      data-confirm-text="Alasan penolakan akan ditampilkan ke peserta."
+                                                      data-confirm-text="Alasan penolakan akan ditampilkan ke muda-mudi."
                                                       data-confirm-button="Ya, tolak">
                                                     <?= csrf_field() ?>
                                                     <input type="text"

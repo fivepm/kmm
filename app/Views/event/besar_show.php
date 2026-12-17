@@ -71,7 +71,7 @@ foreach ($sesiRekap as $sr) {
                     <?php endif; ?>
                     <?php if (($event['status'] ?? '') === 'terbuka'): ?>
                         <form method="post" action="/event/besar/<?= e((string) $eventId) ?>/status" class="inline"
-                              onsubmit="return confirmSwalForm(event, 'Tutup event ini?', 'Peserta tidak lagi bisa mengisi form atau melakukan presensi.');">
+                              onsubmit="return confirmSwalForm(event, 'Tutup event ini?', 'Muda-Mudi tidak lagi bisa mengisi form atau melakukan presensi.');">
                             <?= csrf_field() ?>
                             <input type="hidden" name="status" value="ditutup">
                             <button type="submit" class="btn-secondary">Tutup Event</button>
@@ -178,11 +178,11 @@ foreach ($sesiRekap as $sr) {
     <section class="card space-y-4">
         <div class="flex items-center justify-between gap-2">
             <div>
-                <h3 class="font-heading text-base font-semibold">Susunan Form Peserta (<?= e((string) count($formFields)) ?> pertanyaan tambahan)</h3>
+                <h3 class="font-heading text-base font-semibold">Susunan Form Muda-Mudi (<?= e((string) count($formFields)) ?> pertanyaan tambahan)</h3>
                 <p class="text-xs text-[var(--color-muted-foreground)]">
                     Hanya pembuat event yang dapat mengatur form (bagian Umum, Hadir, QRIS, Izin).
                     <?php if ($sudahAdaRespons): ?>
-                        <strong>Form dikunci karena sudah ada respons peserta.</strong>
+                        <strong>Form dikunci karena sudah ada respons muda-mudi.</strong>
                     <?php endif; ?>
                 </p>
             </div>
@@ -273,7 +273,7 @@ foreach ($sesiRekap as $sr) {
             </div>
 
             <form method="get" action="/event/besar/<?= e((string) $eventId) ?>" class="grid gap-3 sm:grid-cols-4">
-                <input name="q" type="text" class="input" placeholder="Cari peserta / kelompok..." value="<?= e($filterResp['q'] ?? '') ?>">
+                <input name="q" type="text" class="input" placeholder="Cari muda-mudi / kelompok..." value="<?= e($filterResp['q'] ?? '') ?>">
                 <select name="kehadiran" class="input">
                     <option value="">Semua kehadiran</option>
                     <option value="hadir" <?= ($filterResp['kehadiran'] ?? '') === 'hadir' ? 'selected' : '' ?>>Hadir</option>
@@ -294,14 +294,14 @@ foreach ($sesiRekap as $sr) {
             <?php if ($responses === []): ?>
                 <div class="callout">
                     <?= icon_svg('info', 'mt-0.5 h-5 w-5 shrink-0') ?>
-                    <span>Belum ada respons peserta yang sesuai filter.</span>
+                    <span>Belum ada respons muda-mudi yang sesuai filter.</span>
                 </div>
             <?php else: ?>
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[820px] text-left text-sm">
                         <thead class="bg-muted text-[var(--color-muted-foreground)]">
                             <tr>
-                                <th scope="col" class="px-3 py-2 font-semibold">Peserta</th>
+                                <th scope="col" class="px-3 py-2 font-semibold">Muda-Mudi</th>
                                 <th scope="col" class="px-3 py-2 font-semibold">Kehadiran</th>
                                 <th scope="col" class="px-3 py-2 font-semibold">Shodaqoh</th>
                                 <th scope="col" class="px-3 py-2 font-semibold">Status Shodaqoh</th>

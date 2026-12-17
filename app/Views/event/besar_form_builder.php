@@ -33,7 +33,7 @@ $toLocalDt = static function (?string $val): string {
     <?php if ($sudahAdaRespons): ?>
         <div class="callout-warning">
             <?= icon_svg('info', 'mt-0.5 h-5 w-5 shrink-0') ?>
-            <span>Form event ini dikunci karena sudah ada peserta yang mengisi respons.</span>
+            <span>Form event ini dikunci karena sudah ada muda-mudi yang mengisi respons.</span>
         </div>
     <?php endif; ?>
 

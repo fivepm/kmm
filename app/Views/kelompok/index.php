@@ -43,7 +43,7 @@ foreach ($rows as $row) {
             <div class="p-6">
                 <div class="callout">
                     <?= icon_svg('info', 'mt-0.5 h-5 w-5 shrink-0') ?>
-                    <span>Belum ada kelompok. Tambahkan kelompok terlebih dahulu sebelum mendata peserta.</span>
+                    <span>Belum ada kelompok. Tambahkan kelompok terlebih dahulu sebelum mendata muda-mudi.</span>
                 </div>
             </div>
         <?php else: ?>
@@ -53,7 +53,7 @@ foreach ($rows as $row) {
                         <tr>
                             <th scope="col" class="px-4 py-3 font-semibold">Nama</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Kode</th>
-                            <th scope="col" class="px-4 py-3 font-semibold">Peserta aktif</th>
+                            <th scope="col" class="px-4 py-3 font-semibold">Muda-Mudi aktif</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Status</th>
                             <?php if ($bisaTulis): ?>
                                 <th scope="col" class="px-4 py-3 text-right font-semibold">Aksi</th>
@@ -66,7 +66,7 @@ foreach ($rows as $row) {
                             <tr class="align-middle">
                                 <td class="px-4 py-3 font-semibold"><?= e((string) $row['nama']) ?></td>
                                 <td class="px-4 py-3"><span class="badge"><?= e((string) $row['kode']) ?></span></td>
-                                <td class="px-4 py-3"><?= e((string) ($row['jumlah_peserta'] ?? 0)) ?> peserta</td>
+                                <td class="px-4 py-3"><?= e((string) ($row['jumlah_peserta'] ?? 0)) ?> muda-mudi</td>
                                 <td class="px-4 py-3">
                                     <span class="badge <?= $aktif ? 'text-primary' : '' ?>">
                                         <span class="status-dot mr-1.5 <?= $aktif ? '' : 'bg-[var(--color-muted-foreground)]' ?>"></span>

@@ -7,9 +7,9 @@ declare(strict_types=1);
 ?>
 <div class="mx-auto max-w-2xl space-y-6">
     <nav class="text-sm text-[var(--color-muted-foreground)]" aria-label="Remah roti">
-        <a href="/peserta" class="hover:text-primary">Peserta</a>
+        <a href="/peserta" class="hover:text-primary">Muda-Mudi</a>
         <span aria-hidden="true"> / </span>
-        <a href="/peserta/<?= e((string) $row['id']) ?>" class="hover:text-primary"><?= e((string) $row['nama']) ?></a>
+        <a href="/muda-mudi/<?= e((string) $row['id']) ?>" class="hover:text-primary"><?= e((string) $row['nama']) ?></a>
         <span aria-hidden="true"> / </span>
         <span class="font-semibold text-foreground">QR</span>
     </nav>
@@ -28,7 +28,7 @@ declare(strict_types=1);
             <?= icon_svg('lock', 'mt-0.5 h-5 w-5 shrink-0') ?>
             <span>
                 Sistem hanya menyimpan hash QR, sehingga QR yang sudah dibuat tidak dapat ditampilkan lagi.
-                Gunakan tombol di bawah untuk membuat QR baru bila peserta kehilangan QR atau QR lama bocor.
+                Gunakan tombol di bawah untuk membuat QR baru bila muda-mudi kehilangan QR atau QR lama bocor.
             </span>
         </div>
 
@@ -38,13 +38,13 @@ declare(strict_types=1);
                 <dd class="font-semibold"><?= e((string) ($row['qr_version'] ?? 1)) ?></dd>
             </div>
             <div class="flex items-center justify-between gap-4 py-3">
-                <dt class="text-[var(--color-muted-foreground)]">Status peserta</dt>
+                <dt class="text-[var(--color-muted-foreground)]">Status muda-mudi</dt>
                 <dd class="font-semibold"><?= (int) ($row['aktif'] ?? 0) === 1 ? 'Aktif' : 'Nonaktif' ?></dd>
             </div>
         </dl>
 
         <?php if ($bisaRegenerasi): ?>
-            <form method="post" action="/peserta/<?= e((string) $row['id']) ?>/qr" class="mt-5 border-t border-border pt-5"
+            <form method="post" action="/muda-mudi/<?= e((string) $row['id']) ?>/qr" class="mt-5 border-t border-border pt-5"
                   data-confirm="1"
                   data-confirm-title="Buat QR baru?"
                   data-confirm-text="QR lama langsung tidak berlaku. Pastikan Anda siap mencetak QR baru saat ini juga."

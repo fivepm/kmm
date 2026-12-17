@@ -122,7 +122,7 @@ $statusBadge = static function (string $status): string {
                                             <form method="post" action="/event/rutin/<?= e((string) $id) ?>/status"
                                                   data-confirm="1"
                                                   data-confirm-title="Buka jadwal pengajian?"
-                                                  data-confirm-text="Jadwal akan tampil di peserta dan dapat dipresensi."
+                                                  data-confirm-text="Jadwal akan tampil di muda-mudi dan dapat dipresensi."
                                                   data-confirm-button="Ya, buka">
                                                 <?= csrf_field() ?>
                                                 <input type="hidden" name="status" value="terbuka">

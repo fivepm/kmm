@@ -15,7 +15,7 @@ declare(strict_types=1);
                 <p class="eyebrow">Pengaturan</p>
                 <h2 class="mt-0.5 font-heading text-xl font-bold">QRIS Kas Desa</h2>
                 <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                    Gambar QRIS dipakai peserta saat ber-shodaqoh melalui transfer. Gambar hanya dapat diakses pengguna yang login.
+                    Gambar QRIS dipakai muda-mudi saat ber-shodaqoh melalui transfer. Gambar hanya dapat diakses pengguna yang login.
                 </p>
             </div>
         </div>

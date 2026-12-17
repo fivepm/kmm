@@ -54,7 +54,7 @@ declare(strict_types=1);
 
         <div class="callout">
             <?= icon_svg('info', 'mt-0.5 h-5 w-5 shrink-0') ?>
-            <span>Peserta cukup memindai QR. Pengurus dan pembina melanjutkan dengan memasukkan PIN 6 digit.</span>
+            <span>Muda-Mudi cukup memindai QR. Pengurus dan pembina melanjutkan dengan memasukkan PIN 6 digit.</span>
         </div>
     </div>
 

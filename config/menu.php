@@ -15,7 +15,7 @@ return [
         'icon' => 'database',
         'children' => [
             ['label' => 'Kelompok', 'route' => '/kelompok', 'resource' => 'kelompok', 'ability' => 'R'],
-            ['label' => 'Peserta', 'route' => '/peserta', 'resource' => 'peserta', 'ability' => 'R'],
+            ['label' => 'Muda-Mudi', 'route' => '/peserta', 'resource' => 'peserta', 'ability' => 'R'],
             ['label' => 'Permohonan Foto', 'route' => '/foto', 'resource' => 'foto_peserta', 'ability' => 'R'],
             ['label' => 'Kategori Usia', 'route' => '/kategori-usia', 'resource' => 'kategori_usia', 'ability' => 'R'],
             ['label' => 'Akun', 'route' => '/akun', 'resource' => 'akun', 'ability' => 'R'],
@@ -43,7 +43,7 @@ return [
         'icon' => 'wallet',
         'children' => [
             ['label' => 'Kas Desa', 'route' => '/kas', 'resource' => 'kas_desa', 'ability' => 'R'],
-            ['label' => 'Tabungan Peserta', 'route' => '/tabungan', 'resource' => 'tabungan', 'ability' => 'R'],
+            ['label' => 'Tabungan Muda-Mudi', 'route' => '/tabungan', 'resource' => 'tabungan', 'ability' => 'R'],
             ['label' => 'Shodaqoh', 'route' => '/shodaqoh', 'resource' => 'shodaqoh_kas', 'ability' => 'R'],
         ],
     ],

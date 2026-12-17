@@ -77,7 +77,7 @@ $badge = static function (string $status): string {
                 <table class="w-full min-w-[760px] text-left text-sm">
                     <thead class="bg-muted text-[var(--color-muted-foreground)]">
                         <tr>
-                            <th scope="col" class="px-4 py-3 font-semibold">Peserta</th>
+                            <th scope="col" class="px-4 py-3 font-semibold">Muda-Mudi</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Pengajian</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Alasan</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Status</th>
@@ -123,7 +123,7 @@ $badge = static function (string $status): string {
                                                 <form method="post" action="/izin/<?= e((string) $id) ?>/setujui"
                                                       data-confirm="1"
                                                       data-confirm-title="Setujui izin?"
-                                                      data-confirm-text="Izin akan dicatat ke presensi peserta."
+                                                      data-confirm-text="Izin akan dicatat ke presensi muda-mudi."
                                                       data-confirm-button="Ya, setujui">
                                                     <?= csrf_field() ?>
                                                     <button type="submit" class="btn-primary px-3 text-xs">Setujui</button>

@@ -12,7 +12,7 @@ declare(strict_types=1);
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="font-heading text-xl font-bold text-foreground">Notulensi Musyawarah</h2>
-            <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Arsip catatan musyawarah, daftar hadir peserta, lampiran dokumen, dan ekspor PDF resmi.</p>
+            <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Arsip catatan musyawarah, daftar hadir muda-mudi, lampiran dokumen, dan ekspor PDF resmi.</p>
         </div>
         <?php if ($canWrite): ?>
             <a href="/notulensi/tambah" class="btn-primary">+ Tambah Notulensi</a>

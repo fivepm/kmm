@@ -49,7 +49,7 @@ $selectedKelompok = array_map('intval', (array) ($row['kelompok_ids'] ?? []));
     <?php if ($isEdit && $terkunciSebagian): ?>
         <div class="callout-warning">
             <?= icon_svg('info', 'mt-0.5 h-5 w-5 shrink-0') ?>
-            <span>Event ini sudah memiliki respons peserta. Target kelompok dikunci.</span>
+            <span>Event ini sudah memiliki respons muda-mudi. Target kelompok dikunci.</span>
         </div>
     <?php endif; ?>
 

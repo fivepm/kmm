@@ -41,7 +41,7 @@ final class PesertaController extends BaseController
         $hasil = Peserta::daftar($filter, $scope->kelompokIds(), $halaman, self::PER_HALAMAN);
 
         return $this->render($request, 'peserta/index', [
-            'pageTitle' => 'Peserta',
+            'pageTitle' => 'Muda-Mudi',
             'rows' => $hasil['rows'],
             'total' => $hasil['total'],
             'halaman' => $halaman,
@@ -61,7 +61,7 @@ final class PesertaController extends BaseController
         $principal = $this->requirePrincipal();
 
         return $this->render($request, 'peserta/form', [
-            'pageTitle' => 'Tambah Peserta',
+            'pageTitle' => 'Tambah Muda-Mudi',
             'mode' => 'create',
             'row' => $this->kosong(),
             'errors' => [],
@@ -77,7 +77,7 @@ final class PesertaController extends BaseController
             $hasil = (new PesertaService())->buat($request->post(), $request->file('foto'), $principal, $request);
         } catch (ValidasiException $exception) {
             return $this->render($request, 'peserta/form', [
-                'pageTitle' => 'Tambah Peserta',
+                'pageTitle' => 'Tambah Muda-Mudi',
                 'mode' => 'create',
                 'row' => $request->post(),
                 'errors' => $exception->errors(),
@@ -93,7 +93,7 @@ final class PesertaController extends BaseController
         Flash::success('Peserta berhasil ditambahkan. Cetak atau simpan QR berikut sekarang.');
 
         return $this->render($request, 'peserta/qr', [
-            'pageTitle' => 'QR Peserta Baru',
+            'pageTitle' => 'QR Muda-Mudi Baru',
             'kartu' => [[
                 'nama' => (string) ($peserta['nama'] ?? ''),
                 'kelompok_nama' => (string) ($peserta['kelompok_nama'] ?? ''),
@@ -119,7 +119,7 @@ final class PesertaController extends BaseController
         }
 
         return $this->render($request, 'peserta/show', [
-            'pageTitle' => 'Detail Peserta',
+            'pageTitle' => 'Detail Muda-Mudi',
             'row' => $row,
             'bisaUbah' => Access::canPrincipal($principal, 'peserta', 'U'),
             'bisaQr' => Access::canPrincipal($principal, 'peserta', 'U'),
@@ -143,7 +143,7 @@ final class PesertaController extends BaseController
         }
 
         return $this->render($request, 'peserta/form', [
-            'pageTitle' => 'Ubah Peserta',
+            'pageTitle' => 'Ubah Muda-Mudi',
             'mode' => 'edit',
             'row' => $row,
             'errors' => [],
@@ -169,7 +169,7 @@ final class PesertaController extends BaseController
             (new PesertaService())->ubah($id, $request->post(), $request->file('foto'), $principal, $request);
         } catch (ValidasiException $exception) {
             return $this->render($request, 'peserta/form', [
-                'pageTitle' => 'Ubah Peserta',
+                'pageTitle' => 'Ubah Muda-Mudi',
                 'mode' => 'edit',
                 'row' => array_merge($lama, $request->post()),
                 'errors' => $exception->errors(),
@@ -218,7 +218,7 @@ final class PesertaController extends BaseController
         }
 
         return $this->render($request, 'peserta/qr-aksi', [
-            'pageTitle' => 'QR Peserta',
+            'pageTitle' => 'QR Muda-Mudi',
             'row' => $row,
             'bisaRegenerasi' => Access::canPrincipal($principal, 'peserta', 'U'),
         ]);
@@ -240,7 +240,7 @@ final class PesertaController extends BaseController
         }
 
         return $this->render($request, 'peserta/qr', [
-            'pageTitle' => 'QR Peserta',
+            'pageTitle' => 'QR Muda-Mudi',
             'kartu' => [$kartu],
             'judul' => 'QR Baru Dibuat',
             'pesan' => 'QR lama sudah tidak berlaku. Cetak atau simpan QR ini sekarang; QR tidak dapat ditampilkan lagi.',

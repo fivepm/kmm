@@ -24,7 +24,7 @@ $galat = static function (string $nama) use ($errors): string {
                 <p class="eyebrow">Data master</p>
                 <h2 class="mt-0.5 font-heading text-xl font-bold"><?= $isEdit ? 'Ubah Data Peserta' : 'Tambah Peserta' ?></h2>
                 <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                    Foto wajib berrasio 3:4 (potret). Data peserta bersifat pribadi dan hanya tampil untuk pengurus berwenang.
+                    Foto wajib berrasio 3:4 (potret). Data muda-mudi bersifat pribadi dan hanya tampil untuk pengurus berwenang.
                 </p>
             </div>
         </div>
@@ -37,12 +37,12 @@ $galat = static function (string $nama) use ($errors): string {
         </div>
     <?php endif; ?>
 
-    <form method="post" action="<?= e($action) ?>" enctype="multipart/form-data" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]" novalidate data-peserta-form>
+    <form method="post" action="<?= e($action) ?>" enctype="multipart/form-data" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]" novalidate data-muda-mudi-form>
         <?= csrf_field() ?>
 
         <div class="space-y-6">
             <section class="card space-y-5">
-                <h3 class="font-heading text-base font-semibold">Identitas peserta</h3>
+                <h3 class="font-heading text-base font-semibold">Identitas muda-mudi</h3>
 
                 <div>
                     <label for="kelompok_id" class="label">Kelompok</label>
@@ -101,11 +101,11 @@ $galat = static function (string $nama) use ($errors): string {
             <section class="card space-y-5">
                 <div>
                     <h3 class="font-heading text-base font-semibold">Kontak</h3>
-                    <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Semua kolom kontak boleh dikosongkan, misalnya untuk peserta yatim/piatu.</p>
+                    <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Semua kolom kontak boleh dikosongkan, misalnya untuk muda-mudi yatim/piatu.</p>
                 </div>
 
                 <div>
-                    <label for="no_wa" class="label">Nomor WhatsApp peserta</label>
+                    <label for="no_wa" class="label">Nomor WhatsApp muda-mudi</label>
                     <input id="no_wa" name="no_wa" type="tel" inputmode="tel" class="input" placeholder="08xxxxxxxxxx" value="<?= $field('no_wa') ?>">
                     <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Disimpan dalam format 62xxxxxxxxxx.</p>
                     <?= $galat('no_wa') ?>
@@ -138,11 +138,11 @@ $galat = static function (string $nama) use ($errors): string {
 
         <aside class="space-y-4">
             <section class="card space-y-3">
-                <h3 class="font-heading text-base font-semibold">Foto peserta <span class="badge">3:4</span></h3>
+                <h3 class="font-heading text-base font-semibold">Foto muda-mudi <span class="badge">3:4</span></h3>
                 <p class="text-sm text-[var(--color-muted-foreground)]">JPG, PNG, atau WebP maksimal 2 MB. Sumber minimal 300x400 px.</p>
 
                 <?php if ($isEdit && !empty($row['foto_path'])): ?>
-                    <img src="/peserta/<?= e((string) $row['id']) ?>/foto" alt="Foto saat ini" class="mx-auto h-48 w-36 rounded-xl border border-border object-cover">
+                    <img src="/muda-mudi/<?= e((string) $row['id']) ?>/foto" alt="Foto saat ini" class="mx-auto h-48 w-36 rounded-xl border border-border object-cover">
                     <p class="text-center text-sm text-[var(--color-muted-foreground)]">Foto saat ini. Pilih berkas baru untuk mengganti.</p>
                 <?php endif; ?>
 
@@ -155,7 +155,7 @@ $galat = static function (string $nama) use ($errors): string {
 
                     <div class="mt-3 hidden" data-crop-area>
                         <div class="overflow-hidden rounded-xl border border-border bg-muted">
-                            <img data-crop-image alt="Pratinjau foto peserta" class="max-w-full">
+                            <img data-crop-image alt="Pratinjau foto muda-mudi" class="max-w-full">
                         </div>
                         <button type="button" class="btn-ghost mt-2 w-full" data-crop-reset>Pilih berkas lain</button>
                     </div>

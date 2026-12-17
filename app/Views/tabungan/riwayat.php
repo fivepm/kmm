@@ -108,7 +108,7 @@ declare(strict_types=1);
                                                 <button type="submit" class="btn-primary text-xs">Simpan</button>
                                             </form>
                                         </details>
-                                        <form method="post" action="/tabungan/<?= (int) $row['id'] ?>/hapus" class="ml-2 inline" data-confirm data-confirm-title="Hapus transaksi tabungan?" data-confirm-text="Penghapusan ditolak jika menyebabkan saldo peserta menjadi negatif." data-confirm-button="Ya, hapus">
+                                        <form method="post" action="/tabungan/<?= (int) $row['id'] ?>/hapus" class="ml-2 inline" data-confirm data-confirm-title="Hapus transaksi tabungan?" data-confirm-text="Penghapusan ditolak jika menyebabkan saldo muda-mudi menjadi negatif." data-confirm-button="Ya, hapus">
                                             <?= csrf_field() ?>
                                             <button type="submit" class="inline-flex min-h-touch items-center text-destructive hover:underline">Hapus</button>
                                         </form>

@@ -180,7 +180,7 @@
         if (items.length === 0) {
           var emptyOpt = document.createElement('option');
           emptyOpt.value = '';
-          emptyOpt.textContent = '-- Tidak ada peserta cocok --';
+          emptyOpt.textContent = '-- Tidak ada muda-mudi cocok --';
           selectPeserta.appendChild(emptyOpt);
           return;
         }

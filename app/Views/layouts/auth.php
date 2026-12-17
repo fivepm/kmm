@@ -56,7 +56,7 @@ $iconHref = !empty($settings['logo_path'])
 
             <div class="relative max-w-lg">
                 <p class="text-sm font-semibold text-white/80">Aplikasi Manajemen KMM Desa &amp; Kelompok</p>
-                <h2 class="mt-3 font-heading text-3xl font-bold leading-tight text-white xl:text-4xl">Satu pintu untuk data peserta, jadwal pengajian, dan kas KMM.</h2>
+                <h2 class="mt-3 font-heading text-3xl font-bold leading-tight text-white xl:text-4xl">Satu pintu untuk data muda-mudi, jadwal pengajian, dan kas KMM.</h2>
                 <p class="mt-4 text-base leading-relaxed text-white/75">
                     Masuk cukup dengan memindai QR pribadi. Pengurus dan pembina melanjutkan dengan PIN 6 digit yang aman.
                 </p>
@@ -66,7 +66,7 @@ $iconHref = !empty($settings['logo_path'])
                         <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white ring-1 ring-white/20"><?= icon_svg('qr-code', 'h-4 w-4') ?></span>
                         <span>
                             <span class="block text-sm font-semibold text-white">Login QR pribadi</span>
-                            <span class="block text-sm text-white/70">Setiap peserta memiliki QR unik yang tersimpan dalam bentuk hash.</span>
+                            <span class="block text-sm text-white/70">Setiap muda-mudi memiliki QR unik yang tersimpan dalam bentuk hash.</span>
                         </span>
                     </li>
                     <li class="flex items-start gap-3">
@@ -86,7 +86,7 @@ $iconHref = !empty($settings['logo_path'])
                 </ul>
             </div>
 
-            <p class="relative text-xs text-white/55">&copy; <?= e((string) current_year()) ?> <?= e($appName) ?>. Data peserta bersifat pribadi dan tidak dibagikan.</p>
+            <p class="relative text-xs text-white/55">&copy; <?= e((string) current_year()) ?> <?= e($appName) ?>. Data muda-mudi bersifat pribadi dan tidak dibagikan.</p>
         </section>
 
         <main class="flex min-h-screen flex-col px-4 py-6 sm:px-8">

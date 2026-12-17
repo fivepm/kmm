@@ -15,7 +15,7 @@ $kelompok = (string) ($principal['kelompok_nama'] ?? '-');
                 <p class="text-sm text-white/80">Assalamu'alaikum,</p>
                 <h2 class="mt-1 break-words font-heading text-2xl font-bold text-white"><?= e($nama) ?></h2>
                 <div class="mt-3 flex flex-wrap gap-2">
-                    <span class="brand-chip"><?= icon_svg('user', 'h-3.5 w-3.5') ?>Peserta</span>
+                    <span class="brand-chip"><?= icon_svg('user', 'h-3.5 w-3.5') ?>Muda-Mudi</span>
                     <span class="brand-chip"><?= icon_svg('users', 'h-3.5 w-3.5') ?><?= e($kelompok) ?></span>
                 </div>
             </div>

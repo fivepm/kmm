@@ -30,7 +30,7 @@ use App\Services\QrCode;
 
         <div class="callout-warning mt-4">
             <?= icon_svg('lock', 'mt-0.5 h-5 w-5 shrink-0') ?>
-            <span>QR ditampilkan sekali ini saja. Setelah halaman ditutup, QR tidak dapat dilihat lagi. Bila hilang, lakukan regenerasi QR dari halaman peserta.</span>
+            <span>QR ditampilkan sekali ini saja. Setelah halaman ditutup, QR tidak dapat dilihat lagi. Bila hilang, lakukan regenerasi QR dari halaman muda-mudi.</span>
         </div>
     </section>
 

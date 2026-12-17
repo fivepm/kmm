@@ -17,7 +17,7 @@ $action = $isEdit ? '/notulensi/' . (int) ($item['id'] ?? 0) . '/edit' : '/notul
     <div class="flex items-center justify-between">
         <div>
             <h2 class="font-heading text-xl font-bold text-foreground"><?= e($isEdit ? 'Ubah Notulensi Musyawarah' : 'Tambah Notulensi Musyawarah') ?></h2>
-            <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Lengkapi agenda, hasil musyawarah, daftar hadir peserta, dan lampiran dokumen.</p>
+            <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">Lengkapi agenda, hasil musyawarah, daftar hadir muda-mudi, dan lampiran dokumen.</p>
         </div>
         <a href="/notulensi" class="btn-secondary">Kembali</a>
     </div>
@@ -49,7 +49,7 @@ $action = $isEdit ? '/notulensi/' . (int) ($item['id'] ?? 0) . '/edit' : '/notul
             </div>
 
             <div>
-                <label class="label" for="peserta_rapat">Ringkasan Peserta Rapat</label>
+                <label class="label" for="peserta_rapat">Ringkasan Muda-Mudi Rapat</label>
                 <input id="peserta_rapat" type="text" name="peserta_rapat" value="<?= e((string) ($item['peserta_rapat'] ?? '')) ?>" placeholder="Misal: Pengurus KMM Desa dan Ketua Kelompok" class="input">
             </div>
 
@@ -67,7 +67,7 @@ $action = $isEdit ? '/notulensi/' . (int) ($item['id'] ?? 0) . '/edit' : '/notul
         <div class="card space-y-3 p-6">
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="font-heading text-lg font-semibold text-foreground">Daftar Hadir Peserta Musyawarah</h2>
+                    <h2 class="font-heading text-lg font-semibold text-foreground">Daftar Hadir Muda-Mudi Musyawarah</h2>
                     <p class="text-xs text-[var(--color-muted-foreground)]">Daftar ini akan otomatis masuk ke dalam file ekspor PDF notulensi.</p>
                 </div>
                 <button type="button" id="btn-tambah-hadir" class="btn-secondary text-xs">+ Tambah Baris</button>
@@ -76,7 +76,7 @@ $action = $isEdit ? '/notulensi/' . (int) ($item['id'] ?? 0) . '/edit' : '/notul
             <div id="hadir-container" class="space-y-2">
                 <?php if ($daftarHadir === []): ?>
                     <div class="hadir-row grid gap-2 sm:grid-cols-12 items-center">
-                        <input type="text" name="hadir_nama[]" placeholder="Nama peserta" class="input sm:col-span-4">
+                        <input type="text" name="hadir_nama[]" placeholder="Nama muda-mudi" class="input sm:col-span-4">
                         <input type="text" name="hadir_jabatan[]" placeholder="Jabatan / Unsur" class="input sm:col-span-3">
                         <select name="hadir_status[]" class="input sm:col-span-2">
                             <option value="hadir">Hadir</option>
@@ -89,7 +89,7 @@ $action = $isEdit ? '/notulensi/' . (int) ($item['id'] ?? 0) . '/edit' : '/notul
                 <?php else: ?>
                     <?php foreach ($daftarHadir as $h): ?>
                         <div class="hadir-row grid gap-2 sm:grid-cols-12 items-center">
-                            <input type="text" name="hadir_nama[]" value="<?= e((string) ($h['nama'] ?? '')) ?>" placeholder="Nama peserta" class="input sm:col-span-4">
+                            <input type="text" name="hadir_nama[]" value="<?= e((string) ($h['nama'] ?? '')) ?>" placeholder="Nama muda-mudi" class="input sm:col-span-4">
                             <input type="text" name="hadir_jabatan[]" value="<?= e((string) ($h['jabatan'] ?? '')) ?>" placeholder="Jabatan / Unsur" class="input sm:col-span-3">
                             <select name="hadir_status[]" class="input sm:col-span-2">
                                 <option value="hadir" <?= ($h['status'] ?? 'hadir') === 'hadir' ? 'selected' : '' ?>>Hadir</option>
@@ -167,7 +167,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var row = document.createElement('div');
         row.className = 'hadir-row grid gap-2 sm:grid-cols-12 items-center';
         row.innerHTML =
-            '<input type="text" name="hadir_nama[]" placeholder="Nama peserta" class="input sm:col-span-4">' +
+            '<input type="text" name="hadir_nama[]" placeholder="Nama muda-mudi" class="input sm:col-span-4">' +
             '<input type="text" name="hadir_jabatan[]" placeholder="Jabatan / Unsur" class="input sm:col-span-3">' +
             '<select name="hadir_status[]" class="input sm:col-span-2">' +
                 '<option value="hadir">Hadir</option>' +

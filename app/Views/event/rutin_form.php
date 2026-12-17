@@ -30,7 +30,7 @@ $target = (string) ($row['target'] ?? 'semua');
                 <p class="eyebrow">Pengajian rutin</p>
                 <h2 class="mt-0.5 font-heading text-xl font-bold"><?= $isEdit ? 'Ubah Jadwal Pengajian Rutin' : 'Tambah Jadwal Pengajian Rutin' ?></h2>
                 <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                    Jadwal baru disimpan sebagai <strong>draft</strong> terlebih dahulu. Buka jadwal dari halaman detail/daftar agar tampil di peserta.
+                    Jadwal baru disimpan sebagai <strong>draft</strong> terlebih dahulu. Buka jadwal dari halaman detail/daftar agar tampil di muda-mudi.
                 </p>
             </div>
         </div>
@@ -89,7 +89,7 @@ $target = (string) ($row['target'] ?? 'semua');
         </div>
 
         <div>
-            <label for="target" class="label">Target peserta</label>
+            <label for="target" class="label">Target muda-mudi</label>
             <select id="target" name="target" class="input">
                 <option value="semua" <?= $target === 'semua' ? 'selected' : '' ?>>Semua kelompok aktif</option>
                 <option value="kelompok_tertentu" <?= $target === 'kelompok_tertentu' ? 'selected' : '' ?>>Kelompok tertentu</option>

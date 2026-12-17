@@ -32,7 +32,7 @@ declare(strict_types=1);
     <div class="card space-y-4 p-6 text-sm">
         <?php if (!empty($item['peserta_rapat'])): ?>
             <div>
-                <p class="text-xs font-semibold text-[var(--color-muted-foreground)]">Ringkasan Peserta Rapat</p>
+                <p class="text-xs font-semibold text-[var(--color-muted-foreground)]">Ringkasan Muda-Mudi Rapat</p>
                 <p class="mt-1 text-foreground"><?= e((string) $item['peserta_rapat']) ?></p>
             </div>
         <?php endif; ?>
@@ -50,7 +50,7 @@ declare(strict_types=1);
 
     <div class="card overflow-hidden p-0">
         <div class="border-b border-border px-5 py-3">
-            <h2 class="font-heading text-lg font-semibold text-foreground">Daftar Hadir Peserta Musyawarah</h2>
+            <h2 class="font-heading text-lg font-semibold text-foreground">Daftar Hadir Muda-Mudi Musyawarah</h2>
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-border text-sm">

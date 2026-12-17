@@ -61,7 +61,7 @@ final class TabunganController extends BaseController
         $pesertaList = $canWrite ? TabunganTransaksi::cariPesertaMinimal($desaId, '', 50) : [];
 
         return $this->render($request, 'tabungan/index', [
-            'pageTitle' => 'Tabungan Peserta',
+            'pageTitle' => 'Tabungan Muda-Mudi',
             'rekap' => $rekap,
             'q' => $q,
             'canWrite' => $canWrite,
@@ -83,7 +83,7 @@ final class TabunganController extends BaseController
         $data = TabunganPengajuan::listAdmin($desaId, $filters, $page, 25);
 
         return $this->render($request, 'tabungan/pengajuan', [
-            'pageTitle' => 'Pengajuan Tabungan Peserta',
+            'pageTitle' => 'Pengajuan Tabungan Muda-Mudi',
             'data' => $data,
             'filters' => $filters,
             'canApprove' => Access::canPrincipal($principal, 'tabungan_pengajuan', 'U'),

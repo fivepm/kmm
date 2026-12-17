@@ -20,19 +20,19 @@ $tanggal = static function (mixed $nilai): string {
 ?>
 <div class="space-y-6">
     <nav class="text-sm text-[var(--color-muted-foreground)]" aria-label="Remah roti">
-        <a href="/peserta" class="hover:text-primary">Peserta</a>
+        <a href="/peserta" class="hover:text-primary">Muda-Mudi</a>
         <span aria-hidden="true"> / </span>
         <span class="font-semibold text-foreground"><?= e((string) $row['nama']) ?></span>
     </nav>
 
     <section class="card">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
-            <img src="/peserta/<?= e((string) $row['id']) ?>/foto" alt="Foto <?= e((string) $row['nama']) ?>"
+            <img src="/muda-mudi/<?= e((string) $row['id']) ?>/foto" alt="Foto <?= e((string) $row['nama']) ?>"
                  class="h-56 w-[168px] shrink-0 self-center rounded-xl border border-border object-cover sm:self-start"
                  width="168" height="224">
 
             <div class="min-w-0 flex-1">
-                <p class="eyebrow">Detail peserta</p>
+                <p class="eyebrow">Detail muda-mudi</p>
                 <h2 class="mt-0.5 break-words font-heading text-2xl font-bold"><?= e((string) $row['nama']) ?></h2>
                 <div class="mt-3 flex flex-wrap gap-2">
                     <span class="badge"><?= e((string) ($row['kelompok_nama'] ?? '-')) ?></span>
@@ -46,13 +46,13 @@ $tanggal = static function (mixed $nilai): string {
 
                 <div class="mt-5 flex flex-wrap gap-2">
                     <?php if ($bisaUbah): ?>
-                        <a href="/peserta/<?= e((string) $row['id']) ?>/ubah" class="btn-primary">
+                        <a href="/muda-mudi/<?= e((string) $row['id']) ?>/ubah" class="btn-primary">
                             <?= icon_svg('user-cog', 'h-4 w-4') ?>
                             Ubah Data
                         </a>
                     <?php endif; ?>
                     <?php if ($bisaQr): ?>
-                        <a href="/peserta/<?= e((string) $row['id']) ?>/qr" class="btn-secondary">
+                        <a href="/muda-mudi/<?= e((string) $row['id']) ?>/qr" class="btn-secondary">
                             <?= icon_svg('qr-code', 'h-4 w-4') ?>
                             Kelola QR
                         </a>
@@ -89,7 +89,7 @@ $tanggal = static function (mixed $nilai): string {
                     <dd class="text-right font-semibold"><?= e((string) ($row['domisili'] ?? '-')) ?></dd>
                 </div>
                 <div class="flex items-start justify-between gap-4 py-3">
-                    <dt class="text-[var(--color-muted-foreground)]">WhatsApp peserta</dt>
+                    <dt class="text-[var(--color-muted-foreground)]">WhatsApp muda-mudi</dt>
                     <dd class="text-right font-semibold"><?= e($nomor($row['no_wa'] ?? null)) ?></dd>
                 </div>
             </dl>
@@ -141,7 +141,7 @@ $tanggal = static function (mixed $nilai): string {
         </dl>
 
         <?php if ($bisaUbah): ?>
-            <form method="post" action="/peserta/<?= e((string) $row['id']) ?>/aktif" class="mt-5 border-t border-border pt-5"
+            <form method="post" action="/muda-mudi/<?= e((string) $row['id']) ?>/aktif" class="mt-5 border-t border-border pt-5"
                   data-confirm="1"
                   data-confirm-title="<?= $aktif ? 'Nonaktifkan peserta?' : 'Aktifkan peserta?' ?>"
                   data-confirm-text="<?= $aktif ? 'Peserta nonaktif tidak bisa login, dipresensi, atau menerima event baru. Data tetap tersimpan.' : 'Peserta akan aktif kembali dan bisa login serta dipresensi.' ?>"

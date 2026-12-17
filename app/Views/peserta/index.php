@@ -37,9 +37,9 @@ $sampai = min($total, $halaman * $perHalaman);
                 <span class="icon-tile"><?= icon_svg('user') ?></span>
                 <div>
                     <p class="eyebrow">Data master</p>
-                    <h2 class="mt-0.5 font-heading text-xl font-bold">Peserta KMM</h2>
+                    <h2 class="mt-0.5 font-heading text-xl font-bold">Muda-Mudi KMM</h2>
                     <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                        Menampilkan <?= e((string) $dari) ?>–<?= e((string) $sampai) ?> dari <?= e((string) $total) ?> peserta sesuai cakupan Anda.
+                        Menampilkan <?= e((string) $dari) ?>–<?= e((string) $sampai) ?> dari <?= e((string) $total) ?> muda-mudi sesuai cakupan Anda.
                     </p>
                 </div>
             </div>
@@ -53,7 +53,7 @@ $sampai = min($total, $halaman * $perHalaman);
                 <?php if ($bisaTulis): ?>
                     <a href="/peserta/tambah" class="btn-primary">
                         <?= icon_svg('user', 'h-4 w-4') ?>
-                        Tambah Peserta
+                        Tambah Muda-Mudi
                     </a>
                 <?php endif; ?>
             </div>
@@ -64,7 +64,7 @@ $sampai = min($total, $halaman * $perHalaman);
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
                 <label for="q" class="label">Cari nama</label>
-                <input id="q" name="q" type="search" class="input" value="<?= e((string) ($filter['q'] ?? '')) ?>" placeholder="Nama peserta">
+                <input id="q" name="q" type="search" class="input" value="<?= e((string) ($filter['q'] ?? '')) ?>" placeholder="Nama muda-mudi">
             </div>
             <div>
                 <label for="kelompok" class="label">Kelompok</label>
@@ -118,13 +118,13 @@ $sampai = min($total, $halaman * $perHalaman);
                     <span class="icon-tile"><?= icon_svg('qr-code') ?></span>
                     <div>
                         <h3 class="font-heading text-base font-semibold">Cetak QR massal</h3>
-                        <p class="text-sm text-[var(--color-muted-foreground)]">Semua QR peserta aktif dalam cakupan akan dibuat ulang. QR lama langsung tidak berlaku.</p>
+                        <p class="text-sm text-[var(--color-muted-foreground)]">Semua QR muda-mudi aktif dalam cakupan akan dibuat ulang. QR lama langsung tidak berlaku.</p>
                     </div>
                 </div>
                 <form method="post" action="/peserta/qr-massal"
                       data-confirm="1"
                       data-confirm-title="Regenerasi QR massal?"
-                      data-confirm-text="Semua QR peserta dalam cakupan Anda akan diganti dan QR lama tidak bisa dipakai lagi. Lanjutkan?"
+                      data-confirm-text="Semua QR muda-mudi dalam cakupan Anda akan diganti dan QR lama tidak bisa dipakai lagi. Lanjutkan?"
                       data-confirm-button="Ya, buat QR baru">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn-secondary"><?= icon_svg('refresh', 'h-4 w-4') ?>Regenerasi QR Massal</button>
@@ -135,14 +135,14 @@ $sampai = min($total, $halaman * $perHalaman);
 
     <section class="card overflow-hidden p-0" aria-labelledby="daftar-peserta-title">
         <div class="border-b border-border p-4">
-            <h3 id="daftar-peserta-title" class="font-heading text-base font-semibold">Daftar peserta</h3>
+            <h3 id="daftar-peserta-title" class="font-heading text-base font-semibold">Daftar muda-mudi</h3>
         </div>
 
         <?php if ($rows === []): ?>
             <div class="p-6">
                 <div class="callout">
                     <?= icon_svg('info', 'mt-0.5 h-5 w-5 shrink-0') ?>
-                    <span>Tidak ada peserta yang cocok dengan filter ini.</span>
+                    <span>Tidak ada muda-mudi yang cocok dengan filter ini.</span>
                 </div>
             </div>
         <?php else: ?>
@@ -164,11 +164,11 @@ $sampai = min($total, $halaman * $perHalaman);
                             <?php $aktif = (int) ($row['aktif'] ?? 0) === 1; ?>
                             <tr>
                                 <td class="px-4 py-3">
-                                    <img src="/peserta/<?= e((string) $row['id']) ?>/foto" alt="Foto <?= e((string) $row['nama']) ?>"
+                                    <img src="/muda-mudi/<?= e((string) $row['id']) ?>/foto" alt="Foto <?= e((string) $row['nama']) ?>"
                                          class="h-14 w-11 rounded-lg border border-border object-cover" width="44" height="56" loading="lazy">
                                 </td>
                                 <td class="px-4 py-3">
-                                    <a href="/peserta/<?= e((string) $row['id']) ?>" class="font-semibold text-primary hover:underline"><?= e((string) $row['nama']) ?></a>
+                                    <a href="/muda-mudi/<?= e((string) $row['id']) ?>" class="font-semibold text-primary hover:underline"><?= e((string) $row['nama']) ?></a>
                                     <p class="text-xs text-[var(--color-muted-foreground)]"><?= ($row['jenis_kelamin'] ?? '') === 'L' ? 'Laki-laki' : 'Perempuan' ?></p>
                                 </td>
                                 <td class="px-4 py-3"><?= e((string) ($row['kelompok_nama'] ?? '-')) ?></td>
@@ -188,9 +188,9 @@ $sampai = min($total, $halaman * $perHalaman);
                                 </td>
                                 <td class="px-4 py-3">
                                     <div class="flex flex-wrap items-center justify-end gap-2">
-                                        <a href="/peserta/<?= e((string) $row['id']) ?>" class="btn-ghost min-h-touch px-3 py-1.5 text-sm">Detail</a>
+                                        <a href="/muda-mudi/<?= e((string) $row['id']) ?>" class="btn-ghost min-h-touch px-3 py-1.5 text-sm">Detail</a>
                                         <?php if ($bisaTulis): ?>
-                                            <a href="/peserta/<?= e((string) $row['id']) ?>/ubah" class="btn-secondary min-h-touch px-3 py-1.5 text-sm">Ubah</a>
+                                            <a href="/muda-mudi/<?= e((string) $row['id']) ?>/ubah" class="btn-secondary min-h-touch px-3 py-1.5 text-sm">Ubah</a>
                                         <?php endif; ?>
                                     </div>
                                 </td>
@@ -201,7 +201,7 @@ $sampai = min($total, $halaman * $perHalaman);
             </div>
 
             <?php if ($totalHalaman > 1): ?>
-                <nav class="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4" aria-label="Navigasi halaman peserta">
+                <nav class="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4" aria-label="Navigasi halaman muda-mudi">
                     <p class="text-sm text-[var(--color-muted-foreground)]">Halaman <?= e((string) $halaman) ?> dari <?= e((string) $totalHalaman) ?></p>
                     <div class="flex gap-2">
                         <?php if ($halaman > 1): ?>

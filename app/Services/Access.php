@@ -63,7 +63,7 @@ final class Access
             'divisi_administrasi' => 'Divisi Administrasi KMM Desa',
             'divisi_presensi' => 'Divisi Presensi',
             'ketua_kelompok' => 'Ketua KMM Kelompok',
-            'peserta' => 'Peserta',
+            'peserta' => 'Muda-Mudi',
             default => $role,
         };
     }

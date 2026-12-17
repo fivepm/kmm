@@ -101,7 +101,7 @@ $badgeStatus = static function (string $status): string {
                 <table class="w-full min-w-[640px] text-left text-sm">
                     <thead class="bg-muted text-[var(--color-muted-foreground)]">
                         <tr>
-                            <th scope="col" class="px-4 py-3 font-semibold">Peserta</th>
+                            <th scope="col" class="px-4 py-3 font-semibold">Muda-Mudi</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Kelompok</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Status</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Metode</th>

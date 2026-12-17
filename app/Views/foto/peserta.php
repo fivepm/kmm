@@ -26,7 +26,7 @@ $labelStatus = static fn (string $status): string => match ($status) {
             <span class="icon-tile"><?= icon_svg('camera') ?></span>
             <div class="min-w-0 flex-1">
                 <p class="eyebrow">Foto saya</p>
-                <h2 class="mt-0.5 font-heading text-xl font-bold">Foto Peserta</h2>
+                <h2 class="mt-0.5 font-heading text-xl font-bold">Foto Muda-Mudi</h2>
                 <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
                     Foto wajib berrasio 3:4. Foto lama tetap berlaku sampai pengurus menyetujui permohonan Anda.
                 </p>
@@ -38,13 +38,13 @@ $labelStatus = static fn (string $status): string => match ($status) {
         <section class="card">
             <div class="callout-danger">
                 <?= icon_svg('info', 'mt-0.5 h-5 w-5 shrink-0') ?>
-                <span>Data peserta tidak ditemukan. Hubungi pengurus KMM.</span>
+                <span>Data muda-mudi tidak ditemukan. Hubungi pengurus KMM.</span>
             </div>
         </section>
     <?php else: ?>
         <section class="card">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
-                <img src="/peserta/<?= e((string) $peserta['id']) ?>/foto" alt="Foto saat ini"
+                <img src="/muda-mudi/<?= e((string) $peserta['id']) ?>/foto" alt="Foto saat ini"
                      class="h-52 w-[156px] self-center rounded-xl border border-border object-cover sm:self-start" width="156" height="208">
                 <div class="min-w-0 flex-1">
                     <h3 class="font-heading text-lg font-semibold"><?= e((string) $peserta['nama']) ?></h3>

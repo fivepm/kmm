@@ -17,7 +17,7 @@ $adaCelah = $celah !== [] && !($celah === [['dari' => 0, 'sampai' => 150]] && $r
                     <p class="eyebrow">Data master</p>
                     <h2 class="mt-0.5 font-heading text-xl font-bold">Kategori Usia</h2>
                     <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                        Kategori dihitung otomatis dari tanggal lahir peserta. Rentang antar kategori tidak boleh tumpang tindih.
+                        Kategori dihitung otomatis dari tanggal lahir muda-mudi. Rentang antar kategori tidak boleh tumpang tindih.
                     </p>
                 </div>
             </div>
@@ -42,7 +42,7 @@ $adaCelah = $celah !== [] && !($celah === [['dari' => 0, 'sampai' => 150]] && $r
                 );
                 echo e(implode(', ', $potongan));
                 ?>.
-                Peserta pada usia tersebut akan tampil tanpa kategori.
+                Muda-Mudi pada usia tersebut akan tampil tanpa kategori.
             </span>
         </div>
     <?php endif; ?>
@@ -67,7 +67,7 @@ $adaCelah = $celah !== [] && !($celah === [['dari' => 0, 'sampai' => 150]] && $r
                             <th scope="col" class="px-4 py-3 font-semibold">Urutan</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Nama</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Rentang usia</th>
-                            <th scope="col" class="px-4 py-3 font-semibold">Peserta</th>
+                            <th scope="col" class="px-4 py-3 font-semibold">Muda-Mudi</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Status</th>
                             <?php if ($bisaTulis): ?>
                                 <th scope="col" class="px-4 py-3 text-right font-semibold">Aksi</th>

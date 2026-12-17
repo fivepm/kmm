@@ -66,7 +66,7 @@ $aktif = (int) ($row['aktif'] ?? 1) === 1;
                     <option value="0" <?= $aktif ? '' : 'selected' ?>>Nonaktif</option>
                 </select>
                 <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
-                    Kelompok yang masih memiliki peserta aktif tidak dapat dinonaktifkan.
+                    Kelompok yang masih memiliki muda-mudi aktif tidak dapat dinonaktifkan.
                 </p>
             </div>
         <?php endif; ?>
