@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Csrf;
 use App\Core\Database;
 use App\Core\Request;
 use App\Models\Setting;
@@ -416,5 +417,72 @@ $tests[] = [
                 $pdo->rollBack();
             }
         }
+    },
+];
+
+$tests[] = [
+    'name' => 'Fase 7.4: Menu & endpoint WhatsApp hanya untuk ketua_desa (403 untuk role lain) dan kirim ulang tanpa duplikat',
+    'fn' => static function (): void {
+        withTransaction(static function (): void {
+            $pdo = Database::pdo();
+            $desaId = seededDesaId();
+            $ketuaId = seededKetuaId();
+            $kelompokId = createKelompokFixture('Kelompok WA Uji');
+
+            $rolesDenied = ['pembina_desa', 'pembina_kelompok', 'sekretaris_desa', 'bendahara_desa', 'divisi_administrasi', 'divisi_presensi', 'ketua_kelompok'];
+            $routesGet = ['/wa/template', '/wa/riwayat', '/wa/pengaturan'];
+            $routesPost = ['/wa/template/simpan', '/wa/template/reset', '/wa/riwayat/1/kirim-ulang', '/wa/pengaturan'];
+
+            foreach ($rolesDenied as $role) {
+                $userFix = createUserFixture($role, in_array($role, ['pembina_kelompok', 'ketua_kelompok'], true) ? $kelompokId : null);
+                loginAsUser((int) $userFix['id']);
+                $token = Csrf::token();
+                foreach ($routesGet as $uri) {
+                    $res = app()->handle(new Request('GET', $uri));
+                    assertSame(403, $res->status(), "GET {$uri} harus 403 untuk {$role}");
+                }
+                foreach ($routesPost as $uri) {
+                    $res = app()->handle(new Request('POST', $uri, [], ['_token' => $token]));
+                    assertSame(403, $res->status(), "POST {$uri} harus 403 untuk {$role}");
+                }
+            }
+
+            // Ketua desa: GET 200
+            loginAsUser($ketuaId);
+            $csrf = Csrf::token();
+            foreach ($routesGet as $uri) {
+                $res = app()->handle(new Request('GET', $uri));
+                assertSame(200, $res->status(), "GET {$uri} harus 200 untuk ketua_desa");
+            }
+
+            // Ketua desa: toggle wa_aktif
+            $resToggle = app()->handle(new Request('POST', '/wa/pengaturan', [], ['_token' => $csrf, 'wa_aktif' => '1']));
+            assertSame(302, $resToggle->status());
+            assertSame('1', Setting::get('wa_aktif'));
+
+            // Kirim ulang pesan gagal tanpa membuat baris duplikat
+            $now = date('Y-m-d H:i:s');
+            $failedId = (int) WaOutbox::insert([
+                'jenis' => 'foto.disetujui',
+                'penerima_tipe' => 'peserta',
+                'penerima_id' => 88,
+                'tujuan' => '628888888888',
+                'pesan' => 'Gagal tes',
+                'entitas' => 'foto_req',
+                'entitas_id' => 88,
+                'status' => 'gagal',
+                'percobaan' => 3,
+                'jadwal_kirim' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $countBefore = (int) $pdo->query("SELECT COUNT(*) FROM wa_outbox WHERE entitas = 'foto_req' AND entitas_id = 88")->fetchColumn();
+            $resRequeue = app()->handle(new Request('POST', '/wa/riwayat/' . $failedId . '/kirim-ulang', [], ['_token' => $csrf]));
+            assertSame(302, $resRequeue->status());
+            $countAfter = (int) $pdo->query("SELECT COUNT(*) FROM wa_outbox WHERE entitas = 'foto_req' AND entitas_id = 88")->fetchColumn();
+            assertSame($countBefore, $countAfter);
+            assertSame('antri', WaOutbox::findById($failedId)['status']);
+            assertSame(0, (int) WaOutbox::findById($failedId)['percobaan']);
+        });
     },
 ];

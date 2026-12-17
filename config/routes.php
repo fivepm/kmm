@@ -27,6 +27,7 @@ use App\Controllers\PresensiController;
 use App\Controllers\ProfilController;
 use App\Controllers\ShodaqohKasController;
 use App\Controllers\TabunganController;
+use App\Controllers\WaController;
 use App\Core\Router;
 
 return static function (Router $router): void {
@@ -180,9 +181,13 @@ return static function (Router $router): void {
     $router->post('/shodaqoh/{id}/konfirmasi', [ShodaqohKasController::class, 'konfirmasi'], ['auth:user', 'can:shodaqoh_kas,U']);
     $router->post('/shodaqoh/{id}/tolak', [ShodaqohKasController::class, 'tolak'], ['auth:user', 'can:shodaqoh_kas,U']);
 
-    $router->get('/wa/template', [PlaceholderController::class, 'show'], ['auth:user', 'can:wa,R']);
-    $router->get('/wa/riwayat', [PlaceholderController::class, 'show'], ['auth:user', 'can:wa,R']);
-    $router->get('/wa/pengaturan', [PlaceholderController::class, 'show'], ['auth:user', 'can:wa,R']);
+    $router->get('/wa/template', [WaController::class, 'template'], ['auth:user', 'can:wa,R']);
+    $router->post('/wa/template/simpan', [WaController::class, 'simpanTemplate'], ['auth:user', 'can:wa,U']);
+    $router->post('/wa/template/reset', [WaController::class, 'resetTemplate'], ['auth:user', 'can:wa,U']);
+    $router->get('/wa/riwayat', [WaController::class, 'riwayat'], ['auth:user', 'can:wa,R']);
+    $router->post('/wa/riwayat/{id}/kirim-ulang', [WaController::class, 'kirimUlang'], ['auth:user', 'can:wa,U']);
+    $router->get('/wa/pengaturan', [WaController::class, 'pengaturan'], ['auth:user', 'can:wa,R']);
+    $router->post('/wa/pengaturan', [WaController::class, 'simpanPengaturan'], ['auth:user', 'can:wa,U']);
     $router->get('/log', [LogAktivitasController::class, 'index'], ['auth:user', 'can:log_aktivitas,R']);
 
     $router->get('/profil', [ProfilController::class, 'show'], ['auth']);
