@@ -94,11 +94,11 @@ final class TabunganController extends BaseController
     public function ajukan(Request $request): Response
     {
         $principal = $this->requirePrincipal();
-        $buktiFile = $_FILES['bukti'] ?? null;
+        $buktiFile = $request->file('bukti');
 
         try {
             $this->pengajuanService->ajukan(
-                $request->allBody(),
+                $request->post(),
                 $principal,
                 $request,
                 is_array($buktiFile) ? $buktiFile : null
@@ -167,7 +167,7 @@ final class TabunganController extends BaseController
         }
 
         try {
-            $this->pengajuanService->tolak($id, $request->allBody(), $principal, $request);
+            $this->pengajuanService->tolak($id, $request->post(), $principal, $request);
             Flash::add('success', 'Pengajuan tabungan berhasil ditolak.');
         } catch (ValidasiException $e) {
             Flash::add('error', $e->getMessage());
@@ -253,7 +253,7 @@ final class TabunganController extends BaseController
     public function simpan(Request $request): Response
     {
         $principal = $this->requirePrincipal();
-        $input = $request->allBody();
+        $input = $request->post();
         $pesertaId = (int) ($input['peserta_id'] ?? 0);
 
         try {
@@ -263,7 +263,7 @@ final class TabunganController extends BaseController
             Flash::add('error', $e->getMessage());
         }
 
-        $redirect = $request->body('redirect_to', '');
+        $redirect = (string) $request->input('redirect_to', '');
         if ($redirect === 'riwayat' && $pesertaId > 0) {
             return Response::redirect('/tabungan/peserta/' . $pesertaId);
         }
@@ -282,7 +282,7 @@ final class TabunganController extends BaseController
         }
 
         try {
-            $this->service->perbarui($id, $request->allBody(), $principal, $request);
+            $this->service->perbarui($id, $request->post(), $principal, $request);
             Flash::add('success', 'Transaksi tabungan berhasil diperbarui.');
         } catch (ValidasiException $e) {
             Flash::add('error', $e->getMessage());

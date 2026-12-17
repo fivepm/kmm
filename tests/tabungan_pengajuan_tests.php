@@ -328,5 +328,24 @@ test('Pengajuan Tabungan: hak akses 403 per role dan uji IDOR antar peserta', fu
             ValidasiException::class,
             static fn () => $svc->batalkan($pgId, Auth::principal(), new Request('POST', '/tabungan/pengajuan/' . $pgId . '/batal'))
         );
+
+        // Uji HTTP POST /tabungan/ajukan dan POST /tabungan/pengajuan/{id}/tolak langsung lewat controller
+        $httpAjukan = $postForm('/tabungan/ajukan', [
+            'jenis' => 'setor',
+            'nominal' => '12000',
+            'metode' => 'tunai',
+            'catatan' => 'Via HTTP',
+        ]);
+        assertSame(302, $httpAjukan->status());
+        $listP1 = TabunganPengajuan::listByPeserta((int) $p1['id']);
+        $httpPgId = (int) $listP1[0]['id'];
+        assertSame('menunggu', $listP1[0]['status']);
+
+        loginAsUser((int) $bendahara['id']);
+        $httpTolak = $postForm('/tabungan/pengajuan/' . $httpPgId . '/tolak', [
+            'alasan_penolakan' => 'Ditolak via HTTP test',
+        ]);
+        assertSame(302, $httpTolak->status());
+        assertSame('ditolak', TabunganPengajuan::findById($httpPgId)['status']);
     });
 });
