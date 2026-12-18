@@ -3,7 +3,7 @@
 ## Status saat ini
 - Fase selesai: Fase 7 — Notifikasi WhatsApp & Penyempurnaan UI (17 Desember 2026)
 - Fase berikutnya: Pemeliharaan & uji browser manual
-- Commit terakhir: `0e52da9` — `feat(auth): tambah login ingat perangkat, halaman Perangkat Saya, dan verifikasi PIN aksi sensitif`
+- Commit terakhir: `d3b845d` — `ui(theme): terapkan tema Daylight Navy & Midnight Navy serta perbarui PROGRESS.md`
 - Verifikasi terakhir: `php tests/run.php` lulus **76/76**; `npm run build:css` serta `node --check public/assets/js/app.js` dan `presensi-scan.js` sukses.
 
 ## Riwayat fase
@@ -17,6 +17,7 @@
 - Perubahan Kebutuhan Tabungan (17 Desember 2026): Pengajuan setoran & penarikan tabungan oleh peserta (`tabungan_pengajuan`, migrasi `20261217000028`, `TabunganPengajuan`, `TabunganPengajuanService`, bukti transfer wajib untuk QRIS via `UploadBerkas`, persetujuan atomik & idempoten bendahara, badge menunggu di sidebar, dan 3 suite tes baru di `tests/tabungan_pengajuan_tests.php`).
 - Perubahan Login Ingat Perangkat (17 Desember 2026): `perangkat_login` (migrasi `20261217000029`), `PerangkatLogin`, `PerangkatLoginService` (cookie persisten `HttpOnly/Secure/SameSite=Lax`, rotasi validator, toleransi 60 detik, deteksi pemakaian ulang, pencabutan otomatis saat logout/reset PIN/regenerasi QR/nonaktif/cabut passkey), pengaturan masa berlaku peserta (90 hari) & non-peserta (30 hari) di `/pengaturan/situs`, halaman `/perangkat` ("Perangkat Saya"), `PinConfirmMiddleware` + `/auth/verifikasi-pin` untuk aksi sensitif non-peserta (15 menit), pembersihan cron di `bin/cleanup-login-attempts.php`, serta 6 suite tes di `tests/perangkat_login_tests.php`.
 - Pembaruan Tema Daylight Navy & Midnight Navy (18 Desember 2026): `tailwind.config.js` (`darkMode: 'class'`) + `resources/css/app.css` dengan CSS variable untuk tema terang **Daylight Navy** (`#F5F7FB`, `#FFFFFF`, `#E6EDF8`, `#0C1B33`, `#2A5DA8`, `#5B6880`) dan tema gelap **Midnight Navy** (`#0C1B33`, `#16294A`, `#1D345C`, `#EEF1F6`, `#8FB4E3`, `#8793A8`), penyesuaian SweetAlert2, Cropper.js, `html5-qrcode`, dan kanvas `.qr-canvas`, skrip anti-kedipan di `<head>` (`localStorage` + `prefers-color-scheme` + `<meta name="theme-color">`), tombol pengalih tema di navbar & auth, peningkatan kontras teks sidebar/navbar bawah/`<thead>` menjadi `text-foreground`, serta perbaikan listener awal `beforeinstallprompt` di `app.js`.
+- Sistem Desain (`DESIGN.md`, 18 Desember 2026): Menyusun `DESIGN.md` di root proyek berdasarkan `tailwind.config.js`, `resources/css/app.css`, layout, dan view aktual, serta menambahkan aturan kepatuhan `DESIGN.md` di `AGENTS.md`.
 
 ## Peta kode
 *(Berdasarkan graf kode `graphify-out/graph.json`: 2.781 node, 7.530 edge, 191 komunitas)*

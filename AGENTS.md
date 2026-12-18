@@ -154,3 +154,8 @@ php -S localhost:8000 -t public    # server pengembangan
 - Jangan mengubah aturan bisnis di PRD; tandai pertanyaan dan tanyakan.
 - Jangan membuat akun, PIN, atau token bawaan di kode (kecuali seeder yang membaca `.env`).
 - Jangan menjalankan perintah yang menghapus data (`DROP`, `TRUNCATE`, `rollback`) di luar database pengembangan.
+
+## Sistem desain
+
+- Semua perubahan tampilan (view, layout, komponen CSS, dan interaksi UI JS) wajib mengikuti `DESIGN.md`.
+- Jika ada perubahan desain, token warna, atau pola komponen, `DESIGN.md` wajib ikut diperbarui dalam perubahan yang sama.
