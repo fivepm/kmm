@@ -3,7 +3,7 @@
 ## Status saat ini
 - Fase selesai: Fase 7 — Notifikasi WhatsApp & Penyempurnaan UI (17 Desember 2026)
 - Fase berikutnya: Pemeliharaan & uji browser manual
-- Commit terakhir: `56fae45` — `ui: perbaiki token desain, view, sidebar, dan queryParam controller`
+- Commit terakhir: `0e52da9` — `feat(auth): tambah login ingat perangkat, halaman Perangkat Saya, dan verifikasi PIN aksi sensitif`
 - Verifikasi terakhir: `php tests/run.php` lulus **76/76**; `node --check public/assets/js/app.js` sukses.
 
 ## Riwayat fase
@@ -23,17 +23,17 @@
 - `.htaccess`, `docs/DEPLOY.md`: proteksi direktori non-publik & panduan deploy shared hosting.
 - `app/Core/`: `App` (matikan `display_errors` di JSON/produksi), `Config`, `Env`, `Database`, `Request`, `Response` (header keamanan & CSP), `Session`, `Flash`, `Csrf`, `View`, `Router` (auto CSRF & read-only pembina), `helpers.php`.
 - `config/`: `app.php` (`Asia/Jakarta`), `database.php`, `auth.php` (termasuk `webauthn`), `permissions.php` (matriks tunggal), `menu.php`, `modules.php`, `routes.php`.
-- `app/Middleware/`: `AuthMiddleware`, `GuestMiddleware`, `RoleMiddleware` (`can:resource,ability`), `ReadOnlyPembinaMiddleware`, `CsrfMiddleware`.
-- `app/Controllers/`: `BaseController`, `AuthController`, `HomeController`, `DashboardController`, `BerandaController`, `KelompokController`, `KategoriUsiaController`, `PesertaController`, `FotoController`, `FotoRequestController`, `AkunController`, `PengaturanController`, `EventRutinController`, `EventBesarController`, `EventResponseController`, `PresensiController`, `IzinController`, `EventPesertaController`, `KasController`, `ShodaqohKasController`, `TabunganController`, `NotulensiController`, `LogAktivitasController`, `PasskeyController`, `PlaceholderController`, `ProfilController`.
-- `app/Models/`: `User`, `Peserta`, `Kelompok`, `KategoriUsia`, `FotoRequest`, `Passkey`, `LoginAttempt`, `Setting`, `Event`, `EventSesi`, `EventFormField`, `EventResponse`, `Presensi`, `Izin`, `KasTransaksi`, `ShodaqohKas`, `TabunganTransaksi`, `TabunganPengajuan`, `Notulensi`, `NotulensiLampiran`, `AuditLogModel`.
+- `app/Middleware/`: `AuthMiddleware`, `GuestMiddleware`, `RoleMiddleware` (`can:resource,ability`), `ReadOnlyPembinaMiddleware`, `CsrfMiddleware`, `PinConfirmMiddleware`.
+- `app/Controllers/`: `BaseController`, `AuthController`, `HomeController`, `DashboardController`, `BerandaController`, `KelompokController`, `KategoriUsiaController`, `PesertaController`, `FotoController`, `FotoRequestController`, `AkunController`, `PengaturanController`, `PerangkatController`, `EventRutinController`, `EventBesarController`, `EventResponseController`, `PresensiController`, `IzinController`, `EventPesertaController`, `KasController`, `ShodaqohKasController`, `TabunganController`, `NotulensiController`, `LogAktivitasController`, `PasskeyController`, `PlaceholderController`, `ProfilController`.
+- `app/Models/`: `User`, `Peserta`, `Kelompok`, `KategoriUsia`, `FotoRequest`, `Passkey`, `PerangkatLogin`, `LoginAttempt`, `Setting`, `Event`, `EventSesi`, `EventFormField`, `EventResponse`, `Presensi`, `Izin`, `KasTransaksi`, `ShodaqohKas`, `TabunganTransaksi`, `TabunganPengajuan`, `Notulensi`, `NotulensiLampiran`, `AuditLogModel`.
 - `app/Services/`:
   - `Access`, `Scope` (helper cakupan WAJIB: `constrain()`, `assertKelompok()`, `allowsKelompok()`, `ownPesertaId()`).
   - `AuditLog::catat()` — WAJIB untuk semua tulis/transaksi/ekspor dalam `Database::transaction()`; redaksi kunci sensitif (termasuk `credential_id`, `public_key`).
   - `WaQueue::tambah()` — belum ada (dipindahkan ke Fase 7).
-  - Lainnya: `Auth`, `AuthService`, `PasskeyService`, `QrToken`, `LoginThrottle`, `Menu`, `KelompokService`, `KategoriUsiaService`, `PesertaService`, `AkunService`, `PengaturanService`, `FotoService`, `FotoRequestService`, `UploadGambar`, `UploadBerkas`, `CsvExport`, `NomorWa`, `QrCode`, `EventRutinService`, `EventBesarService`, `EventResponseService`, `EventRekapExportService`, `PresensiService`, `IzinService`, `PresensiTutupService`, `KasService`, `ShodaqohKasService`, `TabunganService`, `TabunganPengajuanService`, `NotulensiService`, `NotulensiPdfService`, `ValidasiException`.
-- `app/Views/`: `layouts/{auth,app_sidebar,app_bottom_nav}`, `partials/{sidebar,bottom_nav,flash}`, halaman `auth/`, `dashboard/`, `peserta/`, `kelompok/`, `kategori_usia/`, `akun/`, `foto/`, `pengaturan/`, `event/`, `presensi/`, `izin/`, `kas/`, `shodaqoh/`, `tabungan/`, `notulensi/`, `log/`, `passkey/`, `profile/`, `errors/`.
-- `bin/`: `presensi-tutup.php` (cron 5 menit alpa otomatis), `backup.php` (cron harian dump `.sql.gz` retensi 14 file), `cleanup-login-attempts.php` (cron harian hapus > 30 hari).
-- `tests/`: `run.php` + `fase6_tests.php` (runner tes PHP kustom, 60 tes).
+  - Lainnya: `Auth`, `AuthService`, `PasskeyService`, `PerangkatLoginService`, `QrToken`, `LoginThrottle`, `Menu`, `KelompokService`, `KategoriUsiaService`, `PesertaService`, `AkunService`, `PengaturanService`, `FotoService`, `FotoRequestService`, `UploadGambar`, `UploadBerkas`, `CsvExport`, `NomorWa`, `QrCode`, `EventRutinService`, `EventBesarService`, `EventResponseService`, `EventRekapExportService`, `PresensiService`, `IzinService`, `PresensiTutupService`, `KasService`, `ShodaqohKasService`, `TabunganService`, `TabunganPengajuanService`, `NotulensiService`, `NotulensiPdfService`, `ValidasiException`.
+- `app/Views/`: `layouts/{auth,app_sidebar,app_bottom_nav}`, `partials/{sidebar,bottom_nav,flash}`, halaman `auth/`, `dashboard/`, `peserta/`, `kelompok/`, `kategori_usia/`, `akun/`, `foto/`, `pengaturan/`, `perangkat/`, `event/`, `presensi/`, `izin/`, `kas/`, `shodaqoh/`, `tabungan/`, `notulensi/`, `log/`, `passkey/`, `profile/`, `errors/`.
+- `bin/`: `presensi-tutup.php` (cron 5 menit alpa otomatis), `backup.php` (cron harian dump `.sql.gz` retensi 14 file), `cleanup-login-attempts.php` (cron harian hapus `login_attempts` > 30 hari & `perangkat_login` kedaluwarsa/dicabut > 30 hari).
+- `tests/`: `run.php`, `fase6_tests.php`, `fase7_tests.php`, `tabungan_pengajuan_tests.php`, `perangkat_login_tests.php` (runner tes PHP kustom, 76 tes).
 
 ## Keputusan dan penyimpangan
 - `users.pin_hash` nullable (`20261216000025`); impor CSV peserta dilewati (konflik foto 3:4); pengaturan logo/QRIS tanpa hapus.
@@ -49,7 +49,7 @@
   - Kebijakan CSP tetap mengizinkan `'unsafe-inline'` pada `script-src`/`style-src` agar skrip inline di view Fase 2–5, Cropper.js, SweetAlert2, dan `html5-qrcode` berjalan tanpa regresi, sambil membatasi seluruh sumber ke `'self'`.
 
 ## Migrasi dan data
-- `db/migrations/`: 28 file (`20261216000001_create_desa.php` s.d. `20261216000024_create_wa_template.php`, `000025_alter_users_pin_nullable.php`, `000026_alter_event_form_fields_google_form.php`, `000027_create_notulensi_hadir.php`, `20261217000028_create_tabungan_pengajuan.php`).
+- `db/migrations/`: 29 file (`20261216000001_create_desa.php` s.d. `20261216000024_create_wa_template.php`, `000025_alter_users_pin_nullable.php`, `000026_alter_event_form_fields_google_form.php`, `000027_create_notulensi_hadir.php`, `20261217000028_create_tabungan_pengajuan.php`, `20261217000029_create_perangkat_login.php`).
 - Seeder: `db/seeds/KetuaSeeder.php` (idempoten).
 - Variabel `.env`: `APP_ENV`, `APP_URL`, `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`, `DESA_NAMA`, `KETUA_NAMA`, `KETUA_PIN`, `KETUA_QR_TOKEN`, `WA_PROVIDER`, `WA_API_URL`, `WA_API_TOKEN`, `WEBAUTHN_RP_ID`, `WEBAUTHN_RP_NAME`, `WEBAUTHN_ORIGIN`.
 
