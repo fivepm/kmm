@@ -40,7 +40,7 @@ $selectedKelompok = array_map('intval', (array) ($row['kelompok_ids'] ?? []));
     </section>
 
     <?php if (!empty($pesanGalat)): ?>
-        <div class="callout border-red-300 bg-red-50 text-red-800">
+        <div class="callout-danger">
             <?= icon_svg('info', 'mt-0.5 h-5 w-5 shrink-0') ?>
             <span><?= e($pesanGalat) ?></span>
         </div>
@@ -61,7 +61,7 @@ $selectedKelompok = array_map('intval', (array) ($row['kelompok_ids'] ?? []));
             <input id="judul" name="judul" type="text" required maxlength="150" class="input"
                    value="<?= e((string) ($row['judul'] ?? '')) ?>" placeholder="Contoh: Pengajian Akbar & Kemah Pemuda">
             <?php if (!empty($errors['judul'])): ?>
-                <p class="mt-1 text-xs text-red-600"><?= e($errors['judul']) ?></p>
+                <p class="mt-1 text-xs text-danger"><?= e($errors['judul']) ?></p>
             <?php endif; ?>
         </div>
 
@@ -124,7 +124,7 @@ $selectedKelompok = array_map('intval', (array) ($row['kelompok_ids'] ?? []));
                     <?php endforeach; ?>
                 </div>
                 <?php if (!empty($errors['kelompok_ids'])): ?>
-                    <p class="text-xs text-red-600"><?= e($errors['kelompok_ids']) ?></p>
+                    <p class="text-xs text-danger"><?= e($errors['kelompok_ids']) ?></p>
                 <?php endif; ?>
             <?php endif; ?>
         </div>

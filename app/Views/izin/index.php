@@ -75,7 +75,7 @@ $badge = static function (string $status): string {
         <?php else: ?>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[760px] text-left text-sm">
-                    <thead class="bg-muted text-[var(--color-muted-foreground)]">
+                    <thead class="bg-muted text-foreground">
                         <tr>
                             <th scope="col" class="px-4 py-3 font-semibold">Muda-Mudi</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Pengajian</th>
@@ -106,7 +106,7 @@ $badge = static function (string $status): string {
                                 <td class="px-4 py-3">
                                     <p><?= e((string) $row['alasan']) ?></p>
                                     <?php if ($status === 'ditolak' && !empty($row['alasan_penolakan'])): ?>
-                                        <p class="mt-1 text-xs text-rose-600">Ditolak: <?= e((string) $row['alasan_penolakan']) ?></p>
+                                        <p class="mt-1 text-xs text-danger">Ditolak: <?= e((string) $row['alasan_penolakan']) ?></p>
                                     <?php endif; ?>
                                     <?php if (!empty($row['diproses_oleh_nama'])): ?>
                                         <p class="mt-0.5 text-[11px] text-[var(--color-muted-foreground)]">

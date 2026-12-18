@@ -76,7 +76,7 @@ $statusBadge = static function (string $status): string {
         <?php else: ?>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[720px] text-left text-sm">
-                    <thead class="bg-muted text-[var(--color-muted-foreground)]">
+                    <thead class="bg-muted text-foreground">
                         <tr>
                             <th scope="col" class="px-4 py-3 font-semibold">Judul &amp; Lokasi</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Waktu Pelaksanaan</th>

@@ -76,7 +76,7 @@ declare(strict_types=1);
         <?php else: ?>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[680px] text-left text-sm">
-                    <thead class="bg-muted text-[var(--color-muted-foreground)]">
+                    <thead class="bg-muted text-foreground">
                         <tr>
                             <th scope="col" class="px-4 py-3 font-semibold">Event</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Waktu</th>

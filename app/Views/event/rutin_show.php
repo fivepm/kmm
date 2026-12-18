@@ -131,21 +131,21 @@ $status = (string) ($event['status'] ?? 'draft');
                 <a href="/presensi/rekap?event_id=<?= e((string) $id) ?>" class="text-sm font-semibold text-primary hover:underline">Lihat detail rekap</a>
             </div>
             <div class="grid grid-cols-4 gap-3 text-center text-sm">
-                <div class="rounded-lg bg-muted/60 p-2.5">
-                    <p class="text-xs text-[var(--color-muted-foreground)]">Hadir</p>
-                    <p class="font-heading text-lg font-bold text-emerald-600"><?= e((string) ($rekap['hadir'] ?? 0)) ?></p>
+                <div class="rounded-lg bg-surface-hover p-2.5">
+                    <p class="text-xs text-muted-foreground">Hadir</p>
+                    <p class="font-heading text-lg font-bold text-success"><?= e((string) ($rekap['hadir'] ?? 0)) ?></p>
                 </div>
-                <div class="rounded-lg bg-muted/60 p-2.5">
-                    <p class="text-xs text-[var(--color-muted-foreground)]">Terlambat</p>
-                    <p class="font-heading text-lg font-bold text-amber-600"><?= e((string) ($rekap['terlambat'] ?? 0)) ?></p>
+                <div class="rounded-lg bg-surface-hover p-2.5">
+                    <p class="text-xs text-muted-foreground">Terlambat</p>
+                    <p class="font-heading text-lg font-bold text-warning"><?= e((string) ($rekap['terlambat'] ?? 0)) ?></p>
                 </div>
-                <div class="rounded-lg bg-muted/60 p-2.5">
-                    <p class="text-xs text-[var(--color-muted-foreground)]">Izin</p>
-                    <p class="font-heading text-lg font-bold text-sky-600"><?= e((string) ($rekap['izin'] ?? 0)) ?></p>
+                <div class="rounded-lg bg-surface-hover p-2.5">
+                    <p class="text-xs text-muted-foreground">Izin</p>
+                    <p class="font-heading text-lg font-bold text-accent"><?= e((string) ($rekap['izin'] ?? 0)) ?></p>
                 </div>
-                <div class="rounded-lg bg-muted/60 p-2.5">
-                    <p class="text-xs text-[var(--color-muted-foreground)]">Alpa</p>
-                    <p class="font-heading text-lg font-bold text-rose-600"><?= e((string) ($rekap['alpa'] ?? 0)) ?></p>
+                <div class="rounded-lg bg-surface-hover p-2.5">
+                    <p class="text-xs text-muted-foreground">Alpa</p>
+                    <p class="font-heading text-lg font-bold text-danger"><?= e((string) ($rekap['alpa'] ?? 0)) ?></p>
                 </div>
             </div>
         </section>

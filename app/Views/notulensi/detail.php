@@ -54,7 +54,7 @@ declare(strict_types=1);
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-border text-sm">
-                <thead class="bg-muted text-left text-xs font-semibold text-[var(--color-muted-foreground)]">
+                <thead class="bg-muted text-left text-xs font-semibold text-foreground">
                     <tr>
                         <th class="w-12 px-4 py-2.5">No</th>
                         <th class="px-4 py-2.5">Nama</th>

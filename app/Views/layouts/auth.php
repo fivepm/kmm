@@ -19,7 +19,8 @@ $iconHref = !empty($settings['logo_path'])
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e($csrfToken ?? '') ?>">
-    <meta name="theme-color" content="#0F766E">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#F5F7FB">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" type="image/png" href="<?= e($iconHref) ?>">
     <link rel="apple-touch-icon" href="<?= e($iconHref) ?>">
@@ -27,9 +28,11 @@ $iconHref = !empty($settings['logo_path'])
     <script>
         (function () {
             try {
-                if (localStorage.getItem('kmm-theme') === 'dark') {
-                    document.documentElement.classList.add('dark');
-                }
+                var saved = localStorage.getItem('kmm-theme');
+                var isDark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.classList.toggle('dark', isDark);
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute('content', isDark ? '#0C1B33' : '#F5F7FB');
             } catch (e) {}
         })();
     </script>
@@ -38,55 +41,55 @@ $iconHref = !empty($settings['logo_path'])
 </head>
 <body class="bg-background text-foreground" data-layout="auth">
     <div class="grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <section class="brand-surface relative hidden overflow-hidden p-10 lg:flex lg:flex-col lg:justify-between xl:p-14" aria-label="Tentang aplikasi">
+        <section class="relative hidden overflow-hidden border-r border-border bg-surface p-10 lg:flex lg:flex-col lg:justify-between xl:p-14" aria-label="Tentang aplikasi">
 
             <div class="relative flex items-center gap-3">
                 <?php if (!empty($settings['logo_path'])): ?>
-                    <span class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-white/15 ring-1 ring-white/25">
+                    <span class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-surface-hover ring-1 ring-border-accent">
                         <img src="/logo?v=<?= e(substr(sha1((string) $settings['logo_path']), 0, 8)) ?>" alt="Logo <?= e($appName) ?>" class="h-full w-full object-contain p-1">
                     </span>
                 <?php else: ?>
-                    <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 font-heading text-xl font-bold text-white ring-1 ring-white/25" aria-hidden="true"><?= e($initial) ?></span>
+                    <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent font-heading text-xl font-bold text-on-accent" aria-hidden="true"><?= e($initial) ?></span>
                 <?php endif; ?>
                 <div>
-                    <p class="font-heading text-lg font-bold text-white"><?= e($appName) ?></p>
-                    <p class="text-sm text-white/70">Sistem Manajemen KMM</p>
+                    <p class="font-heading text-lg font-bold text-foreground"><?= e($appName) ?></p>
+                    <p class="text-sm text-muted-foreground">Sistem Manajemen KMM</p>
                 </div>
             </div>
 
             <div class="relative max-w-lg">
-                <p class="text-sm font-semibold text-white/80">Aplikasi Manajemen KMM Desa &amp; Kelompok</p>
-                <h2 class="mt-3 font-heading text-3xl font-bold leading-tight text-white xl:text-4xl">Satu pintu untuk data muda-mudi, jadwal pengajian, dan kas KMM.</h2>
-                <p class="mt-4 text-base leading-relaxed text-white/75">
+                <p class="text-sm font-semibold text-accent">Aplikasi Manajemen KMM Desa &amp; Kelompok</p>
+                <h2 class="mt-3 font-heading text-3xl font-bold leading-tight text-foreground xl:text-4xl">Satu pintu untuk data muda-mudi, jadwal pengajian, dan kas KMM.</h2>
+                <p class="mt-4 text-base leading-relaxed text-muted-foreground">
                     Masuk cukup dengan memindai QR pribadi. Pengurus dan pembina melanjutkan dengan PIN 6 digit yang aman.
                 </p>
 
                 <ul class="mt-8 space-y-4">
                     <li class="flex items-start gap-3">
-                        <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white ring-1 ring-white/20"><?= icon_svg('qr-code', 'h-4 w-4') ?></span>
+                        <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent ring-1 ring-border-accent"><?= icon_svg('qr-code', 'h-4 w-4') ?></span>
                         <span>
-                            <span class="block text-sm font-semibold text-white">Login QR pribadi</span>
-                            <span class="block text-sm text-white/70">Setiap muda-mudi memiliki QR unik yang tersimpan dalam bentuk hash.</span>
+                            <span class="block text-sm font-semibold text-foreground">Login QR pribadi</span>
+                            <span class="block text-sm text-muted-foreground">Setiap muda-mudi memiliki QR unik yang tersimpan dalam bentuk hash.</span>
                         </span>
                     </li>
                     <li class="flex items-start gap-3">
-                        <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white ring-1 ring-white/20"><?= icon_svg('shield-check', 'h-4 w-4') ?></span>
+                        <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent ring-1 ring-border-accent"><?= icon_svg('shield-check', 'h-4 w-4') ?></span>
                         <span>
-                            <span class="block text-sm font-semibold text-white">Hak akses berlapis</span>
-                            <span class="block text-sm text-white/70">Setiap peran hanya melihat data sesuai cakupan desa atau kelompoknya.</span>
+                            <span class="block text-sm font-semibold text-foreground">Hak akses berlapis</span>
+                            <span class="block text-sm text-muted-foreground">Setiap peran hanya melihat data sesuai cakupan desa atau kelompoknya.</span>
                         </span>
                     </li>
                     <li class="flex items-start gap-3">
-                        <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white ring-1 ring-white/20"><?= icon_svg('lock', 'h-4 w-4') ?></span>
+                        <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent ring-1 ring-border-accent"><?= icon_svg('lock', 'h-4 w-4') ?></span>
                         <span>
-                            <span class="block text-sm font-semibold text-white">Sesi terlindungi</span>
-                            <span class="block text-sm text-white/70">PIN di-hash, percobaan dibatasi, dan setiap perubahan tercatat di log aktivitas.</span>
+                            <span class="block text-sm font-semibold text-foreground">Sesi terlindungi</span>
+                            <span class="block text-sm text-muted-foreground">PIN di-hash, percobaan dibatasi, dan setiap perubahan tercatat di log aktivitas.</span>
                         </span>
                     </li>
                 </ul>
             </div>
 
-            <p class="relative text-xs text-white/55">&copy; <?= e((string) current_year()) ?> <?= e($appName) ?>. Data muda-mudi bersifat pribadi dan tidak dibagikan.</p>
+            <p class="relative text-xs text-muted-foreground">&copy; <?= e((string) current_year()) ?> <?= e($appName) ?>. Data muda-mudi bersifat pribadi dan tidak dibagikan.</p>
         </section>
 
         <main class="flex min-h-screen flex-col px-4 py-6 sm:px-8">
@@ -111,12 +114,12 @@ $iconHref = !empty($settings['logo_path'])
             </div>
 
             <div class="flex items-center justify-between gap-3">
-                <button type="button" class="btn-ghost px-3" data-theme-toggle aria-label="Ganti mode terang atau gelap">
+                <button type="button" class="btn-ghost px-3" data-theme-toggle aria-label="Ganti tema terang atau gelap" aria-pressed="false">
                     <span class="dark:hidden"><?= icon_svg('moon') ?></span>
                     <span class="hidden dark:inline"><?= icon_svg('sun') ?></span>
-                    <span class="text-sm">Mode terang/gelap</span>
+                    <span class="text-sm">Tema</span>
                 </button>
-                <span class="text-xs text-[var(--color-muted-foreground)]"><?= e($appName) ?></span>
+                <span class="text-xs text-muted-foreground"><?= e($appName) ?></span>
             </div>
         </main>
     </div>

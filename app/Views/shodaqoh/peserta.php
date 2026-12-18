@@ -44,7 +44,7 @@ declare(strict_types=1);
         <div id="qris-box" class="<?= ($input['metode'] ?? 'tunai') === 'qris' ? '' : 'hidden' ?> rounded-xl border border-border bg-muted p-4 text-center">
             <?php if ($qrisTersedia): ?>
                 <p class="mb-2 text-xs font-medium text-foreground">Pindai QRIS berikut untuk transfer shodaqoh kas:</p>
-                <img src="/qris" alt="QRIS KMM Desa" class="mx-auto max-h-60 rounded-lg border border-border bg-white p-2">
+                <img src="/qris" alt="QRIS KMM Desa" class="qr-canvas mx-auto max-h-60 rounded-lg border border-border-accent p-2">
             <?php else: ?>
                 <p class="text-xs text-[var(--color-muted-foreground)]">Gambar QRIS belum diatur oleh Ketua KMM Desa.</p>
             <?php endif; ?>

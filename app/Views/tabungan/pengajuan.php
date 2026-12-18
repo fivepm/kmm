@@ -16,7 +16,7 @@ declare(strict_types=1);
             <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
                 Setujui atau tolak pengajuan setoran dan penarikan tabungan dari muda-mudi.
                 <?php if ($menungguCount > 0): ?>
-                    <span class="ml-1 inline-flex items-center rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    <span class="ml-1 inline-flex items-center rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">
                         <?= $menungguCount ?> menunggu
                     </span>
                 <?php endif; ?>
@@ -53,7 +53,7 @@ declare(strict_types=1);
     <div class="card overflow-hidden p-0">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-border text-sm">
-                <thead class="bg-muted text-left text-xs font-semibold text-[var(--color-muted-foreground)]">
+                <thead class="bg-muted text-left text-xs font-semibold text-foreground">
                     <tr>
                         <th class="px-4 py-3">Tanggal</th>
                         <th class="px-4 py-3">Muda-Mudi</th>

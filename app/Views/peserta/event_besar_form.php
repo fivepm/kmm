@@ -59,7 +59,7 @@ $renderField = static function (array $ff) use ($jawabanMap, $errors, $eventId, 
         <?php else: ?>
             <label for="field_<?= e($fid) ?>" class="label mb-0">
                 <?= e((string) $ff['label']) ?>
-                <?php if (!empty($ff['wajib'])): ?><span class="text-red-600">*</span><?php endif; ?>
+                <?php if (!empty($ff['wajib'])): ?><span class="text-danger">*</span><?php endif; ?>
             </label>
             <?php if (!empty($ff['deskripsi'])): ?>
                 <p class="text-xs text-[var(--color-muted-foreground)]"><?= e((string) $ff['deskripsi']) ?></p>
@@ -111,7 +111,7 @@ $renderField = static function (array $ff) use ($jawabanMap, $errors, $eventId, 
         <?php endif; ?>
 
         <?php if (!empty($errors['jawaban.' . $fid])): ?>
-            <p class="text-xs text-red-600"><?= e($errors['jawaban.' . $fid]) ?></p>
+            <p class="text-xs text-danger"><?= e($errors['jawaban.' . $fid]) ?></p>
         <?php endif; ?>
     </div>
     <?php
@@ -162,7 +162,7 @@ $renderField = static function (array $ff) use ($jawabanMap, $errors, $eventId, 
     </section>
 
     <?php if (!empty($pesanGalat)): ?>
-        <div class="callout border-red-300 bg-red-50 text-red-800">
+        <div class="callout-danger">
             <?= icon_svg('info', 'mt-0.5 h-5 w-5 shrink-0') ?>
             <span><?= e($pesanGalat) ?></span>
         </div>
@@ -215,7 +215,7 @@ $renderField = static function (array $ff) use ($jawabanMap, $errors, $eventId, 
                     <input id="nominal_shodaqoh" name="nominal_shodaqoh" type="number" min="<?= e((string) $nominalMin) ?>" step="1000" class="input"
                            value="<?= e((string) $nominalVal) ?>">
                     <?php if (!empty($errors['nominal_shodaqoh'])): ?>
-                        <p class="mt-1 text-xs text-red-600"><?= e($errors['nominal_shodaqoh']) ?></p>
+                        <p class="mt-1 text-xs text-danger"><?= e($errors['nominal_shodaqoh']) ?></p>
                     <?php endif; ?>
                 </div>
 
@@ -235,15 +235,15 @@ $renderField = static function (array $ff) use ($jawabanMap, $errors, $eventId, 
                         </label>
                     </div>
                     <?php if (!empty($errors['metode_shodaqoh'])): ?>
-                        <p class="mt-1 text-xs text-red-600"><?= e($errors['metode_shodaqoh']) ?></p>
+                        <p class="mt-1 text-xs text-danger"><?= e($errors['metode_shodaqoh']) ?></p>
                     <?php endif; ?>
 
                     <div id="box-tunai" class="rounded-lg border border-border p-3 <?= $metodeVal === 'tunai' ? '' : 'hidden' ?>">
-                        <label for="nama_penerima" class="label">Nama Penerima Shodaqoh <span class="text-red-600">*</span></label>
+                        <label for="nama_penerima" class="label">Nama Penerima Shodaqoh <span class="text-danger">*</span></label>
                         <input id="nama_penerima" name="nama_penerima" type="text" maxlength="100" class="input"
                                value="<?= e($namaPenerimaVal) ?>" placeholder="Tuliskan nama petugas/penerima tunai">
                         <?php if (!empty($errors['nama_penerima'])): ?>
-                            <p class="mt-1 text-xs text-red-600"><?= e($errors['nama_penerima']) ?></p>
+                            <p class="mt-1 text-xs text-danger"><?= e($errors['nama_penerima']) ?></p>
                         <?php endif; ?>
                     </div>
 
@@ -252,7 +252,7 @@ $renderField = static function (array $ff) use ($jawabanMap, $errors, $eventId, 
                             <p class="text-center text-xs font-medium text-[var(--color-muted-foreground)]">Pindai QRIS berikut untuk melakukan pembayaran shodaqoh:</p>
                             <img src="/qris/gambar" alt="QRIS Pembayaran" class="mx-auto max-h-64 rounded-lg border border-border object-contain">
                             <div class="space-y-1.5 border-t border-border pt-3">
-                                <label for="bukti_transfer" class="label mb-0">Upload Bukti Transfer QRIS <span class="text-red-600">*</span></label>
+                                <label for="bukti_transfer" class="label mb-0">Upload Bukti Transfer QRIS <span class="text-danger">*</span></label>
                                 <input id="bukti_transfer" name="bukti_transfer" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" class="input text-xs">
                                 <p class="text-[11px] text-[var(--color-muted-foreground)]">Format: JPG, PNG, WebP, atau PDF (maks. 5 MB).</p>
                                 <?php if ($buktiTransferPath !== '' && $respId > 0): ?>
@@ -263,7 +263,7 @@ $renderField = static function (array $ff) use ($jawabanMap, $errors, $eventId, 
                                     </p>
                                 <?php endif; ?>
                                 <?php if (!empty($errors['bukti_transfer'])): ?>
-                                    <p class="text-xs text-red-600"><?= e($errors['bukti_transfer']) ?></p>
+                                    <p class="text-xs text-danger"><?= e($errors['bukti_transfer']) ?></p>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -280,11 +280,11 @@ $renderField = static function (array $ff) use ($jawabanMap, $errors, $eventId, 
                 <h3 class="font-heading text-base font-semibold">Bagian 2: Keterangan Izin</h3>
 
                 <div>
-                    <label for="alasan_izin" class="label">Alasan Tidak Hadir <span class="text-red-600">*</span></label>
+                    <label for="alasan_izin" class="label">Alasan Tidak Hadir <span class="text-danger">*</span></label>
                     <textarea id="alasan_izin" name="alasan_izin" rows="2" maxlength="255" class="input"
                               placeholder="Tuliskan alasan izin..."><?= e($alasanIzin) ?></textarea>
                     <?php if (!empty($errors['alasan_izin'])): ?>
-                        <p class="mt-1 text-xs text-red-600"><?= e($errors['alasan_izin']) ?></p>
+                        <p class="mt-1 text-xs text-danger"><?= e($errors['alasan_izin']) ?></p>
                     <?php endif; ?>
                 </div>
 

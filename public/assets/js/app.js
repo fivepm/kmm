@@ -1,11 +1,30 @@
 (function () {
   'use strict';
 
+  var earlyInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    earlyInstallPrompt = event;
+  });
+
   function initTheme() {
     var toggles = document.querySelectorAll('[data-theme-toggle]');
+    var syncThemeState = function (isDark) {
+      toggles.forEach(function (btn) {
+        btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      });
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute('content', isDark ? '#0C1B33' : '#F5F7FB');
+      }
+    };
+
+    syncThemeState(document.documentElement.classList.contains('dark'));
+
     toggles.forEach(function (btn) {
       btn.addEventListener('click', function () {
         var isDark = document.documentElement.classList.toggle('dark');
+        syncThemeState(isDark);
         try {
           localStorage.setItem('kmm-theme', isDark ? 'dark' : 'light');
         } catch (e) {
@@ -254,19 +273,11 @@
 
     var promptShown = false;
 
-    window.addEventListener('appinstalled', function () {
-      try {
-        localStorage.setItem('kmm-a2hs-installed', '1');
-      } catch (e) {}
-    });
-
-    window.addEventListener('beforeinstallprompt', function (event) {
-      event.preventDefault();
+    var showA2hsModal = function (deferredPrompt) {
       if (promptShown) {
         return;
       }
       promptShown = true;
-      var deferredPrompt = event;
 
       window.Swal.fire({
         icon: 'info',
@@ -288,6 +299,24 @@
           markDismissed();
         }
       });
+    };
+
+    window.addEventListener('appinstalled', function () {
+      earlyInstallPrompt = null;
+      try {
+        localStorage.setItem('kmm-a2hs-installed', '1');
+      } catch (e) {}
+    });
+
+    if (earlyInstallPrompt) {
+      var captured = earlyInstallPrompt;
+      earlyInstallPrompt = null;
+      showA2hsModal(captured);
+    }
+
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      showA2hsModal(event);
     });
 
     var ua = window.navigator.userAgent || '';

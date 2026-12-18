@@ -25,7 +25,8 @@ $iconHref = !empty($settings['logo_path'])
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e($csrfToken ?? '') ?>">
     <meta name="pin-reverify-required" content="<?= \App\Services\Auth::needsPinReverification() ? '1' : '0' ?>">
-    <meta name="theme-color" content="#0F766E">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#F5F7FB">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" type="image/png" href="<?= e($iconHref) ?>">
     <link rel="apple-touch-icon" href="<?= e($iconHref) ?>">
@@ -33,9 +34,11 @@ $iconHref = !empty($settings['logo_path'])
     <script>
         (function () {
             try {
-                if (localStorage.getItem('kmm-theme') === 'dark') {
-                    document.documentElement.classList.add('dark');
-                }
+                var saved = localStorage.getItem('kmm-theme');
+                var isDark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.classList.toggle('dark', isDark);
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute('content', isDark ? '#0C1B33' : '#F5F7FB');
             } catch (e) {}
         })();
     </script>
@@ -53,15 +56,15 @@ $iconHref = !empty($settings['logo_path'])
                     <?= icon_svg('menu') ?>
                 </button>
                 <div class="min-w-0 flex-1">
-                    <p class="truncate text-xs font-medium text-[var(--color-muted-foreground)]"><?= e($roleLabel) ?></p>
+                    <p class="truncate text-xs font-medium text-muted-foreground"><?= e($roleLabel) ?></p>
                     <h1 class="truncate font-heading text-lg font-bold md:text-xl"><?= e($pageTitle) ?></h1>
                 </div>
-                <button type="button" class="btn-ghost min-h-touch min-w-touch px-2" data-theme-toggle aria-label="Ganti mode terang atau gelap" title="Ganti mode terang/gelap">
+                <button type="button" class="btn-ghost min-h-touch min-w-touch px-2" data-theme-toggle aria-label="Ganti tema terang atau gelap" aria-pressed="false" title="Ganti tema terang/gelap">
                     <span class="dark:hidden"><?= icon_svg('moon') ?></span>
                     <span class="hidden dark:inline"><?= icon_svg('sun') ?></span>
                 </button>
-                <a href="/profil" class="hidden min-h-touch items-center gap-2 rounded-full border border-border bg-background py-1 pl-1 pr-3 text-sm font-semibold transition-colors duration-200 hover:border-primary sm:flex" title="Buka profil">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-heading text-xs font-bold text-[var(--color-on-primary)]" aria-hidden="true"><?= e(inisial($userName)) ?></span>
+                <a href="/profil" class="hidden min-h-touch items-center gap-2 rounded-full border border-border bg-background py-1 pl-1 pr-3 text-sm font-semibold transition-colors duration-200 hover:border-accent sm:flex" title="Buka profil">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-accent font-heading text-xs font-bold text-on-accent" aria-hidden="true"><?= e(inisial($userName)) ?></span>
                     <span class="max-w-[10rem] truncate"><?= e($userName) ?></span>
                 </a>
             </div>

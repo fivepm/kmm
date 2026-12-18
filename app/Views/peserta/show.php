@@ -165,21 +165,21 @@ $tanggal = static function (mixed $nilai): string {
             <span class="text-xs text-[var(--color-muted-foreground)]"><?= e((string) $rekap['total']) ?> catatan</span>
         </div>
         <div class="grid grid-cols-4 gap-3 text-center text-sm">
-            <div class="rounded-lg bg-muted/60 p-2.5">
-                <p class="text-xs text-[var(--color-muted-foreground)]">Hadir</p>
-                <p class="font-heading text-lg font-bold text-emerald-600"><?= e((string) $rekap['hadir']) ?></p>
+            <div class="rounded-lg bg-surface-hover p-2.5">
+                <p class="text-xs text-muted-foreground">Hadir</p>
+                <p class="font-heading text-lg font-bold text-success"><?= e((string) $rekap['hadir']) ?></p>
             </div>
-            <div class="rounded-lg bg-muted/60 p-2.5">
-                <p class="text-xs text-[var(--color-muted-foreground)]">Terlambat</p>
-                <p class="font-heading text-lg font-bold text-amber-600"><?= e((string) $rekap['terlambat']) ?></p>
+            <div class="rounded-lg bg-surface-hover p-2.5">
+                <p class="text-xs text-muted-foreground">Terlambat</p>
+                <p class="font-heading text-lg font-bold text-warning"><?= e((string) $rekap['terlambat']) ?></p>
             </div>
-            <div class="rounded-lg bg-muted/60 p-2.5">
-                <p class="text-xs text-[var(--color-muted-foreground)]">Izin</p>
-                <p class="font-heading text-lg font-bold text-sky-600"><?= e((string) $rekap['izin']) ?></p>
+            <div class="rounded-lg bg-surface-hover p-2.5">
+                <p class="text-xs text-muted-foreground">Izin</p>
+                <p class="font-heading text-lg font-bold text-accent"><?= e((string) $rekap['izin']) ?></p>
             </div>
-            <div class="rounded-lg bg-muted/60 p-2.5">
-                <p class="text-xs text-[var(--color-muted-foreground)]">Alpa</p>
-                <p class="font-heading text-lg font-bold text-rose-600"><?= e((string) $rekap['alpa']) ?></p>
+            <div class="rounded-lg bg-surface-hover p-2.5">
+                <p class="text-xs text-muted-foreground">Alpa</p>
+                <p class="font-heading text-lg font-bold text-danger"><?= e((string) $rekap['alpa']) ?></p>
             </div>
         </div>
         <?php if ($riwayatPresensi !== []): ?>

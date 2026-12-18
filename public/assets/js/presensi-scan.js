@@ -43,7 +43,7 @@
       if (lastKelompok) lastKelompok.textContent = peserta.kelompok || '-';
       if (lastPesan) {
         lastPesan.textContent = data.message || '';
-        lastPesan.className = 'mt-1 text-xs font-semibold ' + (ok ? 'text-emerald-600' : 'text-rose-600');
+        lastPesan.className = 'mt-1 text-xs font-semibold ' + (ok ? 'text-success' : 'text-danger');
       }
     }
 

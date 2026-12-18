@@ -12,11 +12,11 @@ $kelompok = (string) ($principal['kelompok_nama'] ?? '-');
     <section class="brand-surface relative overflow-hidden rounded-2xl p-6">
         <div class="relative flex items-start justify-between gap-4">
             <div class="min-w-0">
-                <p class="text-sm text-white/80">Assalamu'alaikum,</p>
-                <h2 class="mt-1 break-words font-heading text-2xl font-bold text-white"><?= e($nama) ?></h2>
+                <p class="text-sm text-muted-foreground">Assalamu'alaikum,</p>
+                <h2 class="mt-1 break-words font-heading text-2xl font-bold text-foreground"><?= e($nama) ?></h2>
                 <div class="mt-3 flex flex-wrap gap-2">
-                    <span class="brand-chip"><span class="status-dot-pulse bg-white" aria-hidden="true"></span>Muda-Mudi</span>
-                    <span class="brand-chip"><?= icon_svg('users', 'h-3.5 w-3.5') ?><?= e($kelompok) ?></span>
+                    <span class="brand-chip"><span class="status-dot-pulse" aria-hidden="true"></span>Muda-Mudi</span>
+                    <span class="brand-chip"><?= icon_svg('users', 'h-3.5 w-3.5 text-accent') ?><?= e($kelompok) ?></span>
                 </div>
             </div>
         </div>

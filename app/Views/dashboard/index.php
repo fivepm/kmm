@@ -26,19 +26,19 @@ $checklist = [
     <section class="brand-surface relative overflow-hidden rounded-2xl p-6 md:p-8">
         <div class="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div class="min-w-0">
-                <p class="text-sm font-medium text-white/80"><?= e($tanggal) ?></p>
-                <p class="mt-2 text-base text-white/85">Assalamu'alaikum,</p>
-                <h2 class="mt-0.5 break-words font-heading text-2xl font-bold text-white md:text-3xl"><?= e($nama) ?></h2>
+                <p class="text-sm font-medium text-accent"><?= e($tanggal) ?></p>
+                <p class="mt-2 text-base text-muted-foreground">Assalamu'alaikum,</p>
+                <h2 class="mt-0.5 break-words font-heading text-2xl font-bold text-foreground md:text-3xl"><?= e($nama) ?></h2>
                 <div class="mt-4 flex flex-wrap gap-2">
-                    <span class="brand-chip"><?= icon_svg('user', 'h-3.5 w-3.5') ?><?= e($roleLabel) ?></span>
-                    <span class="brand-chip"><?= icon_svg('layers', 'h-3.5 w-3.5') ?><?= e($scopeLabel) ?></span>
+                    <span class="brand-chip"><?= icon_svg('user', 'h-3.5 w-3.5 text-accent') ?><?= e($roleLabel) ?></span>
+                    <span class="brand-chip"><?= icon_svg('layers', 'h-3.5 w-3.5 text-accent') ?><?= e($scopeLabel) ?></span>
                     <?php if ($isPembina): ?>
-                        <span class="brand-chip"><?= icon_svg('lock', 'h-3.5 w-3.5') ?>Mode baca saja</span>
+                        <span class="brand-chip"><?= icon_svg('lock', 'h-3.5 w-3.5 text-accent') ?>Mode baca saja</span>
                     <?php endif; ?>
                 </div>
             </div>
             <div class="flex shrink-0 items-center gap-3 self-start md:self-auto">
-                <span class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 font-heading text-xl font-bold text-white ring-1 ring-white/25 md:h-20 md:w-20 md:text-2xl" aria-hidden="true"><?= e(inisial($nama)) ?></span>
+                <span class="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent font-heading text-xl font-bold text-on-accent md:h-20 md:w-20 md:text-2xl" aria-hidden="true"><?= e(inisial($nama)) ?></span>
             </div>
         </div>
     </section>

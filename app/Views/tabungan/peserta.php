@@ -81,7 +81,7 @@ declare(strict_types=1);
                 <div id="setor-qris-box" class="hidden space-y-3 rounded-xl border border-border bg-muted/40 p-4 text-center">
                     <?php if ($qrisTersedia): ?>
                         <p class="text-xs font-medium text-foreground">Pindai QRIS berikut untuk melakukan transfer:</p>
-                        <img src="/qris/gambar" alt="QRIS KMM Desa" class="mx-auto max-h-60 rounded-lg border border-border bg-white p-2">
+                        <img src="/qris/gambar" alt="QRIS KMM Desa" class="qr-canvas mx-auto max-h-60 rounded-lg border border-border-accent p-2">
                         <div class="text-left">
                             <label class="label" for="setor_bukti">Bukti Transfer (JPG, PNG, WebP, atau PDF, maks 5 MB) *</label>
                             <input id="setor_bukti" type="file" name="bukti" accept="image/jpeg,image/png,image/webp,application/pdf" class="input">

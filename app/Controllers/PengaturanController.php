@@ -171,8 +171,8 @@ final class PengaturanController extends BaseController
             'scope' => '/',
             'display' => 'standalone',
             'orientation' => 'portrait',
-            'background_color' => '#F8F7FC',
-            'theme_color' => '#7C3AED',
+            'background_color' => '#0C1B33',
+            'theme_color' => '#0C1B33',
             'lang' => 'id',
             'icons' => $icons,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

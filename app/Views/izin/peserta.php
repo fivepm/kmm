@@ -70,7 +70,7 @@ $badge = static function (string $status): string {
                         </div>
                         <p class="mt-1.5 text-[var(--color-muted-foreground)]">Alasan: <?= e((string) $row['alasan']) ?></p>
                         <?php if (($row['status'] ?? '') === 'ditolak' && !empty($row['alasan_penolakan'])): ?>
-                            <p class="mt-1 text-xs text-rose-600">Catatan penolakan: <?= e((string) $row['alasan_penolakan']) ?></p>
+                            <p class="mt-1 text-xs text-danger">Catatan penolakan: <?= e((string) $row['alasan_penolakan']) ?></p>
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>

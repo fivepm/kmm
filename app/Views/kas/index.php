@@ -119,7 +119,7 @@ $queryBase = http_build_query($filters);
     <div class="card overflow-hidden p-0">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-border text-sm">
-                <thead class="bg-muted text-left text-xs font-semibold text-[var(--color-muted-foreground)]">
+                <thead class="bg-muted text-left text-xs font-semibold text-foreground">
                     <tr>
                         <th class="px-4 py-3">Tanggal</th>
                         <th class="px-4 py-3">Jenis</th>

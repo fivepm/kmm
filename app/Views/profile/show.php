@@ -70,13 +70,13 @@ $nama = (string) ($principal['nama'] ?? '');
                             <span>Tampilkan QR</span>
                         </button>
 
-                        <div id="qr-peserta-panel" class="mt-4 hidden rounded-2xl border border-border bg-white p-5 text-center shadow-sm">
+                        <div id="qr-peserta-panel" class="qr-canvas mt-4 hidden rounded-2xl border border-border-accent p-5 text-center">
                             <img id="qr-peserta-img" data-src="/profil/qr" src="" alt="QR Code Presensi <?= e($nama) ?>" class="mx-auto h-56 w-56 rounded-lg" width="224" height="224">
-                            <p class="mt-3 text-sm font-semibold text-slate-900"><?= e($nama) ?></p>
+                            <p class="mt-3 text-sm font-semibold"><?= e($nama) ?></p>
                             <?php if (!empty($principal['kelompok_nama'])): ?>
-                                <p class="text-xs text-slate-600"><?= e((string) $principal['kelompok_nama']) ?></p>
+                                <p class="qr-canvas-muted text-xs"><?= e((string) $principal['kelompok_nama']) ?></p>
                             <?php endif; ?>
-                            <p class="mt-2 text-xs text-slate-500">Tunjukkan QR ini ke petugas presensi untuk dipindai.</p>
+                            <p class="qr-canvas-muted mt-2 text-xs">Tunjukkan QR ini ke petugas presensi untuk dipindai.</p>
                         </div>
                     <?php else: ?>
                         <p class="mt-3 text-xs text-[var(--color-muted-foreground)]">
@@ -137,21 +137,21 @@ $nama = (string) ($principal['nama'] ?? '');
         <section class="card space-y-3" aria-labelledby="rekap-presensi-title">
             <h2 id="rekap-presensi-title" class="font-heading text-lg font-semibold">Rekap presensi saya</h2>
             <div class="grid grid-cols-4 gap-2 text-center text-xs sm:text-sm">
-                <div class="rounded-lg bg-muted/60 p-2">
-                    <p class="text-[var(--color-muted-foreground)]">Hadir</p>
-                    <p class="font-heading text-base font-bold text-emerald-600"><?= e((string) $rk['hadir']) ?></p>
+                <div class="rounded-lg bg-surface-hover p-2">
+                    <p class="text-muted-foreground">Hadir</p>
+                    <p class="font-heading text-base font-bold text-success"><?= e((string) $rk['hadir']) ?></p>
                 </div>
-                <div class="rounded-lg bg-muted/60 p-2">
-                    <p class="text-[var(--color-muted-foreground)]">Terlambat</p>
-                    <p class="font-heading text-base font-bold text-amber-600"><?= e((string) $rk['terlambat']) ?></p>
+                <div class="rounded-lg bg-surface-hover p-2">
+                    <p class="text-muted-foreground">Terlambat</p>
+                    <p class="font-heading text-base font-bold text-warning"><?= e((string) $rk['terlambat']) ?></p>
                 </div>
-                <div class="rounded-lg bg-muted/60 p-2">
-                    <p class="text-[var(--color-muted-foreground)]">Izin</p>
-                    <p class="font-heading text-base font-bold text-sky-600"><?= e((string) $rk['izin']) ?></p>
+                <div class="rounded-lg bg-surface-hover p-2">
+                    <p class="text-muted-foreground">Izin</p>
+                    <p class="font-heading text-base font-bold text-accent"><?= e((string) $rk['izin']) ?></p>
                 </div>
-                <div class="rounded-lg bg-muted/60 p-2">
-                    <p class="text-[var(--color-muted-foreground)]">Alpa</p>
-                    <p class="font-heading text-base font-bold text-rose-600"><?= e((string) $rk['alpa']) ?></p>
+                <div class="rounded-lg bg-surface-hover p-2">
+                    <p class="text-muted-foreground">Alpa</p>
+                    <p class="font-heading text-base font-bold text-danger"><?= e((string) $rk['alpa']) ?></p>
                 </div>
             </div>
         </section>

@@ -31,7 +31,7 @@ foreach ($sesiRekap as $sr) {
             <div>
                 <p class="eyebrow">Detail Event Besar</p>
                 <h2 class="mt-0.5 font-heading text-xl font-bold"><?= e((string) $event['judul']) ?></h2>
-                <p class="mt-1 text-sm text-[var(--color-muted-foreground)]">
+                <p class="mt-1 text-sm text-foreground">
                     <?= e(date('d M Y H:i', strtotime((string) $event['mulai_at']))) ?> –
                     <?= !empty($event['selesai_at']) ? e(date('d M Y H:i', strtotime((string) $event['selesai_at']))) : '-' ?> WIB
                     <?php if (!empty($event['lokasi'])): ?>
@@ -82,7 +82,7 @@ foreach ($sesiRekap as $sr) {
                     <form method="post" action="/event/besar/<?= e((string) $eventId) ?>/hapus" class="inline"
                           onsubmit="return confirmSwalForm(event, 'Hapus event besar?', 'Event draft ini akan dihapus permanen.');">
                         <?= csrf_field() ?>
-                        <button type="submit" class="btn-secondary text-red-600">Hapus</button>
+                        <button type="submit" class="btn-secondary text-danger">Hapus</button>
                     </form>
                 <?php endif; ?>
             </div>
@@ -94,7 +94,7 @@ foreach ($sesiRekap as $sr) {
         <div class="flex items-center justify-between gap-2">
             <div>
                 <h3 class="font-heading text-base font-semibold">Sesi Presensi (<?= e((string) count($sesiList)) ?>)</h3>
-                <p class="text-xs text-[var(--color-muted-foreground)]">
+                <p class="text-xs text-foreground">
                     Presensi QR dan manual berjalan per sesi melalui menu Presensi. Sesi yang sudah memiliki presensi tidak dapat dihapus.
                 </p>
             </div>
@@ -102,7 +102,7 @@ foreach ($sesiRekap as $sr) {
 
         <div class="overflow-x-auto">
             <table class="w-full min-w-[680px] text-left text-sm">
-                <thead class="bg-muted text-[var(--color-muted-foreground)]">
+                <thead class="bg-muted text-foreground">
                     <tr>
                         <th scope="col" class="px-3 py-2 font-semibold">#</th>
                         <th scope="col" class="px-3 py-2 font-semibold">Nama Sesi</th>
@@ -141,7 +141,7 @@ foreach ($sesiRekap as $sr) {
                                         <form method="post" action="/event/besar/<?= e((string) $eventId) ?>/sesi/<?= e((string) $sid) ?>/hapus" class="inline"
                                               onsubmit="return confirmSwalForm(event, 'Hapus sesi ini?', 'Sesi <?= e((string) $sesi['nama']) ?> akan dihapus.');">
                                             <?= csrf_field() ?>
-                                            <button type="submit" class="btn-secondary px-2.5 py-1 text-xs text-red-600">Hapus</button>
+                                            <button type="submit" class="btn-secondary px-2.5 py-1 text-xs text-danger">Hapus</button>
                                         </form>
                                     <?php endif; ?>
                                 </div>
@@ -179,7 +179,7 @@ foreach ($sesiRekap as $sr) {
         <div class="flex items-center justify-between gap-2">
             <div>
                 <h3 class="font-heading text-base font-semibold">Susunan Form Muda-Mudi (<?= e((string) count($formFields)) ?> pertanyaan tambahan)</h3>
-                <p class="text-xs text-[var(--color-muted-foreground)]">
+                <p class="text-xs text-foreground">
                     Hanya pembuat event yang dapat mengatur form (bagian Umum, Hadir, QRIS, Izin).
                     <?php if ($sudahAdaRespons): ?>
                         <strong>Form dikunci karena sudah ada respons muda-mudi.</strong>
@@ -194,7 +194,7 @@ foreach ($sesiRekap as $sr) {
         </div>
 
         <?php if ($formFields === []): ?>
-            <p class="text-sm text-[var(--color-muted-foreground)]">
+            <p class="text-sm text-foreground">
                 Form hanya berisi konfirmasi hadir/izin dan shodaqoh. Klik <strong>Buat / Atur Form</strong> untuk menambahkan pertanyaan atau upload berkas.
             </p>
         <?php else: ?>
@@ -213,14 +213,14 @@ foreach ($sesiRekap as $sr) {
                             <span class="badge-muted uppercase"><?= e((string) $ff['tipe']) ?></span>
                             <strong><?= e((string) $ff['label']) ?></strong>
                             <?php if (!empty($ff['wajib'])): ?>
-                                <span class="text-xs text-red-600">*Wajib</span>
+                                <span class="text-xs text-danger">*Wajib</span>
                             <?php endif; ?>
                         </div>
                         <?php if (!empty($ff['deskripsi'])): ?>
-                            <p class="mt-1 text-xs text-[var(--color-muted-foreground)]"><?= e((string) $ff['deskripsi']) ?></p>
+                            <p class="mt-1 text-xs text-foreground"><?= e((string) $ff['deskripsi']) ?></p>
                         <?php endif; ?>
                         <?php if (!empty($ff['nilai'])): ?>
-                            <div class="mt-1 text-xs text-[var(--color-muted-foreground)]"><?= nl2br(e((string) $ff['nilai'])) ?></div>
+                            <div class="mt-1 text-xs text-foreground"><?= nl2br(e((string) $ff['nilai'])) ?></div>
                         <?php endif; ?>
                     </li>
                 <?php endforeach; ?>
@@ -234,7 +234,7 @@ foreach ($sesiRekap as $sr) {
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h3 class="font-heading text-base font-semibold">Rekap Respons & Shodaqoh Event</h3>
-                    <p class="text-xs text-[var(--color-muted-foreground)]">
+                    <p class="text-xs text-foreground">
                         Shodaqoh event dicatat terpisah per event dan tidak otomatis masuk ke kas desa.
                     </p>
                 </div>
@@ -245,28 +245,28 @@ foreach ($sesiRekap as $sr) {
 
             <div class="grid gap-3 sm:grid-cols-4">
                 <div class="rounded-lg border border-border p-3">
-                    <p class="text-xs text-[var(--color-muted-foreground)]">Target / Sudah Respons</p>
+                    <p class="text-xs text-foreground">Target / Sudah Respons</p>
                     <p class="mt-1 font-heading text-lg font-bold">
                         <?= e((string) $rekapRespons['sudah_respons']) ?> / <?= e((string) $rekapRespons['target_peserta']) ?>
                     </p>
-                    <p class="text-xs text-[var(--color-muted-foreground)]">Belum respons: <?= e((string) $rekapRespons['belum_respons']) ?></p>
+                    <p class="text-xs text-foreground">Belum respons: <?= e((string) $rekapRespons['belum_respons']) ?></p>
                 </div>
                 <div class="rounded-lg border border-border p-3">
-                    <p class="text-xs text-[var(--color-muted-foreground)]">Hadir / Izin</p>
+                    <p class="text-xs text-foreground">Hadir / Izin</p>
                     <p class="mt-1 font-heading text-lg font-bold">
-                        <span class="text-emerald-700"><?= e((string) $rekapRespons['hadir']) ?></span> /
-                        <span class="text-amber-700"><?= e((string) $rekapRespons['izin']) ?></span>
+                        <span class="text-success"><?= e((string) $rekapRespons['hadir']) ?></span> /
+                        <span class="text-warning"><?= e((string) $rekapRespons['izin']) ?></span>
                     </p>
                 </div>
                 <div class="rounded-lg border border-border p-3">
-                    <p class="text-xs text-[var(--color-muted-foreground)]">Shodaqoh Dikonfirmasi</p>
-                    <p class="mt-1 font-heading text-lg font-bold text-emerald-700">
+                    <p class="text-xs text-foreground">Shodaqoh Dikonfirmasi</p>
+                    <p class="mt-1 font-heading text-lg font-bold text-success">
                         Rp <?= e(number_format($rekapRespons['nominal_dikonfirmasi'], 0, ',', '.')) ?>
                     </p>
                 </div>
                 <div class="rounded-lg border border-border p-3">
-                    <p class="text-xs text-[var(--color-muted-foreground)]">Shodaqoh Belum Dikonfirmasi</p>
-                    <p class="mt-1 font-heading text-lg font-bold text-amber-700">
+                    <p class="text-xs text-foreground">Shodaqoh Belum Dikonfirmasi</p>
+                    <p class="mt-1 font-heading text-lg font-bold text-warning">
                         Rp <?= e(number_format($rekapRespons['nominal_belum'], 0, ',', '.')) ?>
                     </p>
                 </div>
@@ -299,7 +299,7 @@ foreach ($sesiRekap as $sr) {
             <?php else: ?>
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[820px] text-left text-sm">
-                        <thead class="bg-muted text-[var(--color-muted-foreground)]">
+                        <thead class="bg-muted text-foreground">
                             <tr>
                                 <th scope="col" class="px-3 py-2 font-semibold">Muda-Mudi</th>
                                 <th scope="col" class="px-3 py-2 font-semibold">Kehadiran</th>
@@ -316,20 +316,20 @@ foreach ($sesiRekap as $sr) {
                                 <tr>
                                     <td class="px-3 py-2">
                                         <div class="font-medium"><?= e((string) $resp['peserta_nama']) ?></div>
-                                        <div class="text-xs text-[var(--color-muted-foreground)]"><?= e((string) $resp['kelompok_nama']) ?></div>
+                                        <div class="text-xs text-foreground"><?= e((string) $resp['kelompok_nama']) ?></div>
                                     </td>
                                     <td class="px-3 py-2">
                                         <?php if (($resp['kehadiran'] ?? '') === 'hadir'): ?>
                                             <span class="badge-success">Hadir</span>
                                         <?php else: ?>
                                             <span class="badge-warning">Izin</span>
-                                            <div class="mt-0.5 text-xs text-[var(--color-muted-foreground)]"><?= e((string) ($resp['alasan_izin'] ?? '')) ?></div>
+                                            <div class="mt-0.5 text-xs text-foreground"><?= e((string) ($resp['alasan_izin'] ?? '')) ?></div>
                                         <?php endif; ?>
                                         <?php
                                         $jawabanRow = json_decode((string) ($resp['jawaban_tambahan'] ?? '{}'), true);
                                         if (is_array($jawabanRow) && $jawabanRow !== []):
                                         ?>
-                                            <div class="mt-1 space-y-0.5 text-xs text-[var(--color-muted-foreground)]">
+                                            <div class="mt-1 space-y-0.5 text-xs text-foreground">
                                                 <?php foreach ($formFields as $ff): ?>
                                                     <?php
                                                     $fid = (string) $ff['id'];
@@ -353,13 +353,13 @@ foreach ($sesiRekap as $sr) {
                                     <td class="px-3 py-2">
                                         <?php if (($resp['kehadiran'] ?? '') === 'hadir'): ?>
                                             <div class="font-medium">Rp <?= e(number_format((int) ($resp['nominal_shodaqoh'] ?? 0), 0, ',', '.')) ?></div>
-                                            <div class="text-xs uppercase text-[var(--color-muted-foreground)]"><?= e((string) ($resp['metode_shodaqoh'] ?? '-')) ?></div>
+                                            <div class="text-xs uppercase text-foreground"><?= e((string) ($resp['metode_shodaqoh'] ?? '-')) ?></div>
                                             <?php
                                             $jwShodaqoh = json_decode((string) ($resp['jawaban_tambahan'] ?? '{}'), true);
                                             if (is_array($jwShodaqoh)):
                                                 if (($resp['metode_shodaqoh'] ?? '') === 'tunai' && !empty($jwShodaqoh['_nama_penerima'])):
                                             ?>
-                                                    <div class="text-xs text-[var(--color-muted-foreground)]">
+                                                    <div class="text-xs text-foreground">
                                                         Penerima: <?= e((string) $jwShodaqoh['_nama_penerima']) ?>
                                                     </div>
                                                 <?php elseif (($resp['metode_shodaqoh'] ?? '') === 'qris' && !empty($jwShodaqoh['_bukti_transfer'])): ?>
@@ -370,12 +370,12 @@ foreach ($sesiRekap as $sr) {
                                                 <?php endif; ?>
                                             <?php endif; ?>
                                         <?php else: ?>
-                                            <span class="text-xs text-[var(--color-muted-foreground)]">-</span>
+                                            <span class="text-xs text-foreground">-</span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="px-3 py-2 text-xs">
                                         <?php if (($resp['kehadiran'] ?? '') !== 'hadir'): ?>
-                                            <span class="text-[var(--color-muted-foreground)]">-</span>
+                                            <span class="text-foreground">-</span>
                                         <?php else: ?>
                                             <?php
                                             $st = (string) ($resp['status_konfirmasi'] ?? 'belum');
@@ -387,7 +387,7 @@ foreach ($sesiRekap as $sr) {
                                             ?>
                                             <span class="<?= e($badge) ?> uppercase"><?= e($st) ?></span>
                                             <?php if (!empty($resp['dikonfirmasi_oleh_nama'])): ?>
-                                                <div class="mt-0.5 text-[var(--color-muted-foreground)]">
+                                                <div class="mt-0.5 text-foreground">
                                                     oleh <?= e((string) $resp['dikonfirmasi_oleh_nama']) ?>
                                                 </div>
                                             <?php endif; ?>
@@ -405,11 +405,11 @@ foreach ($sesiRekap as $sr) {
                                                     <form method="post" action="/event/besar/<?= e((string) $eventId) ?>/shodaqoh/<?= e((string) $rid) ?>/tolak" class="inline"
                                                           onsubmit="return confirmSwalForm(event, 'Tolak shodaqoh?', 'Shodaqoh dari <?= e((string) $resp['peserta_nama']) ?> akan ditandai ditolak.');">
                                                         <?= csrf_field() ?>
-                                                        <button type="submit" class="btn-secondary px-2.5 py-1 text-xs text-red-600">Tolak</button>
+                                                        <button type="submit" class="btn-secondary px-2.5 py-1 text-xs text-danger">Tolak</button>
                                                     </form>
                                                 </div>
                                             <?php else: ?>
-                                                <span class="text-xs text-[var(--color-muted-foreground)]">-</span>
+                                                <span class="text-xs text-foreground">-</span>
                                             <?php endif; ?>
                                         </td>
                                     <?php endif; ?>
@@ -477,7 +477,7 @@ function confirmSwalForm(e, title, text) {
                     <input type="checkbox" name="fields[${idx}][wajib]" value="1">
                     <span>Wajib</span>
                 </label>
-                <button type="button" class="btn-secondary text-xs text-red-600" onclick="this.closest('.field-row').remove()">Hapus</button>
+                <button type="button" class="btn-secondary text-xs text-danger" onclick="this.closest('.field-row').remove()">Hapus</button>
             </div>
         `;
         container.appendChild(div);

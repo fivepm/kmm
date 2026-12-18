@@ -122,7 +122,7 @@ $toLocalDt = static function (?string $val): string {
                                         <input type="checkbox" name="fields[<?= e((string) $idx) ?>][wajib]" value="1" <?= !empty($ff['wajib']) ? 'checked' : '' ?>>
                                         <span>Wajib diisi</span>
                                     </label>
-                                    <button type="button" class="btn-secondary px-2.5 py-1 text-xs text-red-600" onclick="this.closest('.q-card').remove()">Hapus</button>
+                                    <button type="button" class="btn-secondary px-2.5 py-1 text-xs text-danger" onclick="this.closest('.q-card').remove()">Hapus</button>
                                 </div>
                             </div>
                             <div class="grid gap-3 sm:grid-cols-2">
@@ -208,7 +208,7 @@ function tambahPreset(bagian, tipe, label, nilai, wajib) {
                     <input type="checkbox" name="fields[${idx}][wajib]" value="1" ${wajib ? 'checked' : ''}>
                     <span>Wajib diisi</span>
                 </label>
-                <button type="button" class="btn-secondary px-2.5 py-1 text-xs text-red-600" onclick="this.closest('.q-card').remove()">Hapus</button>
+                <button type="button" class="btn-secondary px-2.5 py-1 text-xs text-danger" onclick="this.closest('.q-card').remove()">Hapus</button>
             </div>
         </div>
         <div class="grid gap-3 sm:grid-cols-2">

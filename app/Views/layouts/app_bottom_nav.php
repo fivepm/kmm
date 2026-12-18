@@ -20,7 +20,8 @@ $iconHref = !empty($settings['logo_path'])
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="<?= e($csrfToken ?? '') ?>">
-    <meta name="theme-color" content="#0F766E">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#F5F7FB">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" type="image/png" href="<?= e($iconHref) ?>">
     <link rel="apple-touch-icon" href="<?= e($iconHref) ?>">
@@ -28,9 +29,11 @@ $iconHref = !empty($settings['logo_path'])
     <script>
         (function () {
             try {
-                if (localStorage.getItem('kmm-theme') === 'dark') {
-                    document.documentElement.classList.add('dark');
-                }
+                var saved = localStorage.getItem('kmm-theme');
+                var isDark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.classList.toggle('dark', isDark);
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute('content', isDark ? '#0C1B33' : '#F5F7FB');
             } catch (e) {}
         })();
     </script>
@@ -39,9 +42,9 @@ $iconHref = !empty($settings['logo_path'])
 </head>
 <body class="bg-background text-foreground" data-layout="bottom-nav">
     <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
-    <div class="brand-surface sticky top-0 z-20 overflow-hidden">
+    <div class="sticky top-0 z-20 overflow-hidden border-b border-border bg-surface">
         <header class="relative mx-auto flex min-h-[68px] max-w-xl items-center gap-3 px-4 py-3">
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/15 text-base font-bold text-white ring-1 ring-white/25" aria-hidden="true">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-hover text-base font-bold text-foreground ring-1 ring-border-accent" aria-hidden="true">
                 <?php if (!empty($settings['logo_path'])): ?>
                     <img src="/logo?v=<?= e(substr(sha1((string) $settings['logo_path']), 0, 8)) ?>" alt="" class="h-full w-full object-contain p-1">
                 <?php else: ?>
@@ -49,10 +52,10 @@ $iconHref = !empty($settings['logo_path'])
                 <?php endif; ?>
             </span>
             <div class="min-w-0 flex-1">
-                <p class="truncate text-xs text-white/70"><?= e($appName) ?></p>
-                <h1 class="truncate font-heading text-lg font-bold text-white"><?= e($pageTitle) ?></h1>
+                <p class="truncate text-xs text-muted-foreground"><?= e($appName) ?></p>
+                <h1 class="truncate font-heading text-lg font-bold text-foreground"><?= e($pageTitle) ?></h1>
             </div>
-            <button type="button" class="btn-ghost min-h-touch min-w-touch px-2 text-white hover:bg-white/15" data-theme-toggle aria-label="Ganti mode terang atau gelap" title="Ganti mode terang/gelap">
+            <button type="button" class="btn-ghost min-h-touch min-w-touch px-2" data-theme-toggle aria-label="Ganti tema terang atau gelap" aria-pressed="false" title="Ganti tema terang/gelap">
                 <span class="dark:hidden"><?= icon_svg('moon') ?></span>
                 <span class="hidden dark:inline"><?= icon_svg('sun') ?></span>
             </button>

@@ -21,7 +21,7 @@ declare(strict_types=1);
             <a href="/tabungan/pengajuan" class="btn-secondary">
                 Pengajuan Muda-Mudi
                 <?php if (!empty($pengajuanMenungguCount)): ?>
-                    <span class="ml-1.5 inline-flex items-center rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    <span class="ml-1.5 inline-flex items-center rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
                         <?= (int) $pengajuanMenungguCount ?>
                     </span>
                 <?php endif; ?>
@@ -94,7 +94,7 @@ declare(strict_types=1);
     <div class="card overflow-hidden p-0">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-border text-sm">
-                <thead class="bg-muted text-left text-xs font-semibold text-[var(--color-muted-foreground)]">
+                <thead class="bg-muted text-left text-xs font-semibold text-foreground">
                     <tr>
                         <th class="px-4 py-3">Muda-Mudi</th>
                         <th class="px-4 py-3">Kelompok</th>

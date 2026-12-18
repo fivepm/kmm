@@ -38,20 +38,20 @@ $badgeStatus = static function (string $status): string {
 
     <section class="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div class="card text-center">
-            <p class="text-xs text-[var(--color-muted-foreground)]">Hadir</p>
-            <p class="mt-1 font-heading text-2xl font-bold text-emerald-600"><?= e((string) $ringkas['hadir']) ?></p>
+            <p class="text-xs text-muted-foreground">Hadir</p>
+            <p class="mt-1 font-heading text-2xl font-bold text-success"><?= e((string) $ringkas['hadir']) ?></p>
         </div>
         <div class="card text-center">
-            <p class="text-xs text-[var(--color-muted-foreground)]">Terlambat</p>
-            <p class="mt-1 font-heading text-2xl font-bold text-amber-600"><?= e((string) $ringkas['terlambat']) ?></p>
+            <p class="text-xs text-muted-foreground">Terlambat</p>
+            <p class="mt-1 font-heading text-2xl font-bold text-warning"><?= e((string) $ringkas['terlambat']) ?></p>
         </div>
         <div class="card text-center">
-            <p class="text-xs text-[var(--color-muted-foreground)]">Izin</p>
-            <p class="mt-1 font-heading text-2xl font-bold text-sky-600"><?= e((string) $ringkas['izin']) ?></p>
+            <p class="text-xs text-muted-foreground">Izin</p>
+            <p class="mt-1 font-heading text-2xl font-bold text-accent"><?= e((string) $ringkas['izin']) ?></p>
         </div>
         <div class="card text-center">
-            <p class="text-xs text-[var(--color-muted-foreground)]">Alpa</p>
-            <p class="mt-1 font-heading text-2xl font-bold text-rose-600"><?= e((string) $ringkas['alpa']) ?></p>
+            <p class="text-xs text-muted-foreground">Alpa</p>
+            <p class="mt-1 font-heading text-2xl font-bold text-danger"><?= e((string) $ringkas['alpa']) ?></p>
         </div>
     </section>
 
@@ -99,7 +99,7 @@ $badgeStatus = static function (string $status): string {
         <?php else: ?>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[640px] text-left text-sm">
-                    <thead class="bg-muted text-[var(--color-muted-foreground)]">
+                    <thead class="bg-muted text-foreground">
                         <tr>
                             <th scope="col" class="px-4 py-3 font-semibold">Muda-Mudi</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Kelompok</th>

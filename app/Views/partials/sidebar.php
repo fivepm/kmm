@@ -41,20 +41,20 @@ $kelompokLabel = $principal['kelompok_nama'] ?? null;
 $desaLabel = $principal['desa_nama'] ?? null;
 ?>
 <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full transform flex-col border-r border-border bg-card transition-transform duration-300 ease-out-expo lg:translate-x-0" aria-label="Navigasi utama">
-    <div class="brand-surface relative overflow-hidden border-b border-white/10">
+    <div class="relative overflow-hidden border-b border-border bg-surface">
         <div class="relative flex min-h-[76px] items-center gap-3 px-4 py-3">
             <?php if (!empty($settings['logo_path'])): ?>
-                <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/15 ring-1 ring-white/25">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-hover ring-1 ring-border-accent">
                     <img src="/logo?v=<?= e(substr(sha1((string) $settings['logo_path']), 0, 8)) ?>" alt="Logo <?= e($appName) ?>" class="h-full w-full object-contain p-1">
                 </span>
             <?php else: ?>
-                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 font-heading text-lg font-bold text-white ring-1 ring-white/25" aria-hidden="true"><?= e($initial) ?></span>
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent font-heading text-lg font-bold text-on-accent" aria-hidden="true"><?= e($initial) ?></span>
             <?php endif; ?>
             <div class="min-w-0">
-                <p class="truncate font-heading text-base font-bold leading-tight text-white"><?= e($appName) ?></p>
-                <p class="truncate text-xs text-white/70">Sistem Manajemen KMM</p>
+                <p class="truncate font-heading text-base font-bold leading-tight text-foreground"><?= e($appName) ?></p>
+                <p class="truncate text-xs text-muted-foreground">Sistem Manajemen KMM</p>
             </div>
-            <button type="button" class="btn-ghost ml-auto min-h-touch min-w-touch px-2 text-white hover:bg-white/15 lg:hidden" data-sidebar-toggle aria-label="Tutup menu" aria-expanded="true">
+            <button type="button" class="btn-ghost ml-auto min-h-touch min-w-touch px-2 lg:hidden" data-sidebar-toggle aria-label="Tutup menu" aria-expanded="true">
                 <?= icon_svg('x') ?>
             </button>
         </div>
@@ -111,7 +111,7 @@ $desaLabel = $principal['desa_nama'] ?? null;
                                     <?php endif; ?>
                                     <span class="flex-1"><?= e((string) $child['label']) ?></span>
                                     <?php if ((string) $child['route'] === '/tabungan' && $tabunganMenungguBadge > 0): ?>
-                                        <span class="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300" title="<?= $tabunganMenungguBadge ?> pengajuan tabungan menunggu">
+                                        <span class="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning" title="<?= $tabunganMenungguBadge ?> pengajuan tabungan menunggu">
                                             <?= $tabunganMenungguBadge ?>
                                         </span>
                                     <?php endif; ?>

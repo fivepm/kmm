@@ -148,7 +148,7 @@ $sampai = min($total, $halaman * $perHalaman);
         <?php else: ?>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[760px] text-left text-sm">
-                    <thead class="bg-muted text-[var(--color-muted-foreground)]">
+                    <thead class="bg-muted text-foreground">
                         <tr>
                             <th scope="col" class="px-4 py-3 font-semibold">Foto</th>
                             <th scope="col" class="px-4 py-3 font-semibold">Nama</th>

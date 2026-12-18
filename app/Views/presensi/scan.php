@@ -34,7 +34,7 @@ $sesiId = (int) $sesi['id'];
                 <span id="scan-status-badge" class="badge-info gap-1.5"><span class="status-dot-pulse" aria-hidden="true"></span>Menyiapkan kamera...</span>
             </div>
 
-            <div id="qr-reader" class="overflow-hidden rounded-xl border border-border bg-black/90"></div>
+            <div id="qr-reader" class="overflow-hidden rounded-xl border border-border-accent bg-background"></div>
 
             <div class="flex flex-wrap gap-2">
                 <button type="button" id="btn-scan-start" class="btn-primary">Aktifkan Kamera</button>
